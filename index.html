@@ -63,6 +63,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 #scroll{position:absolute;inset:0;overflow:auto;padding:44px 12px 90px}
 #zoom{position:absolute;right:16px;bottom:16px;display:flex;gap:4px;background:#fff;border-radius:14px;padding:4px;box-shadow:0 4px 18px #0003}
 #zoom .btn{border:0}
+#pages{position:absolute;left:16px;bottom:16px;max-width:calc(100% - 210px);display:flex;gap:4px;overflow-x:auto;background:#fff;border-radius:14px;padding:4px;box-shadow:0 4px 18px #0003}
+#pages .btn{border:0;flex:none;min-width:40px}#pages [aria-pressed=true]{background:var(--ink);color:#fff}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;max-width:min(90vw,460px);z-index:90}
 dialog{border:0;border-radius:18px;padding:24px;width:min(560px,calc(100vw - 32px));max-height:84vh;color:var(--ink);box-shadow:0 20px 80px #0006}
 dialog::backdrop{background:#2d202988}
@@ -75,7 +77,7 @@ dialog h3{font-size:15px;margin:22px 0 10px}
  #editor{grid-template:auto minmax(0,1fr) 42%/minmax(0,1fr);grid-template-areas:"top" "stage" "panel"}
  #top{flex-wrap:wrap;padding:6px 10px}#title{flex:1 1 40%}#saved{display:none}.btn{padding:0 11px}
  #panel{border-right:0;border-top:1px solid var(--line);padding:14px 16px 30px}
- #zoom{display:none}#scroll{padding:30px 10px}
+ #zoom{display:none}#pages{left:8px;bottom:8px;max-width:calc(100% - 16px)}#scroll{padding:30px 10px}
 }
 
 /* ---------- letter ---------- */
@@ -217,6 +219,11 @@ video{display:block;width:100%;border-radius:12px;background:#000}
 .view .fit{transition:opacity .7s,transform .7s}
 .view.shut .fit{opacity:0;transform:translateY(60px);visibility:hidden}
 .view .x{position:fixed;right:14px;top:14px;z-index:9}
+.view.many .sc{padding-bottom:110px}
+.turn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff;padding:6px;border-radius:16px;box-shadow:0 4px 18px #0004;z-index:4;transition:opacity .5s}
+.turn span{white-space:nowrap;font-variant-numeric:tabular-nums;padding:0 4px}.turn .btn{min-height:44px}
+.view.shut .turn{opacity:0;visibility:hidden}
+.view .fit:not([hidden]){animation:page .4s}@keyframes page{from{opacity:0;transform:translateX(26px)}}
 .gate{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:24px;transition:opacity .5s .75s;z-index:5}
 .big-env{position:relative;width:min(84vw,480px);aspect-ratio:3/2;border:0;padding:0;background:none;perspective:1100px;filter:drop-shadow(0 14px 26px #2d202966)}
 .big-env div{position:absolute;inset:0;border-radius:8px}
@@ -518,19 +525,25 @@ const PAPER='<div class="paper"><div class="sheet"></div></div>';
 setInterval(()=>$$('.item').forEach(e=>e._tick&&e._tick()),1000);
 
 /* ---------- reader ---------- */
+/* the first page lives on the letter itself, any others in doc.more */
+const pagesOf=d=>[d,...(d.more||[])];
 const openLetter=(doc,onClose)=>{
-  const v=document.createElement('div');v.className='view'+(doc.bare?' bare':'');
-  v.innerHTML=`<div class="bg"></div><div class="sc"><div class="fit">${PAPER}</div></div>${onClose?'<button class="btn x">Back to editing</button>':''}`;
+  const v=document.createElement('div'),pages=pagesOf(doc),all=pages.flatMap(p=>p.items),n=pages.length;v.className='view'+(doc.bare?' bare':'')+(n>1?' many':'');
+  v.innerHTML=`<div class="bg"></div><div class="sc">${pages.map((_,i)=>`<div class="fit" ${i?'hidden':''}>${PAPER}</div>`).join('')}</div>${n>1?'<nav class="turn" aria-label="Pages"><button class="btn" id="back">Back</button><span aria-live="polite"></span><button class="btn main" id="next">Next page</button></nav>':''}${onClose?'<button class="btn x">Back to editing</button>':''}`;
   $('.bg',v).style.background=bgCss(doc.bg);document.body.append(v);
-  const p=$('.paper',v);sheet(p,doc.paper);doc.items.forEach(d=>p.append(build(d,true)));
-  const fit=()=>{const s=Math.min(1.3,(innerWidth-24)/480);p.style.transform=`scale(${s})`;$('.fit',v).style.cssText=`width:${480*s}px;height:${doc.paper.h*s}px`};fit();addEventListener('resize',fit);
-  const start=()=>{const a=doc.items.find(d=>d.auto);if(a)$(`[data-id="${CSS.escape(a.id)}"]`,v)?._play?.()};
-  if(doc.env.on||doc.items.some(d=>d.auto)){
+  const fits=$$('.fit',v);pages.forEach((p,i)=>{const e=$('.paper',fits[i]);sheet(e,p.paper);p.items.forEach(d=>e.append(build(d,true)))});
+  const fit=()=>{const s=Math.min(1.3,(innerWidth-24)/480);fits.forEach((f,i)=>{$('.paper',f).style.transform=`scale(${s})`;f.style.width=480*s+'px';f.style.height=pages[i].paper.h*s+'px'})};fit();addEventListener('resize',fit);
+  let at=0;const go=i=>{if(i<0||i>=n)return;fits[at].hidden=true;at=i;fits[at].hidden=false;$('.sc',v).scrollTop=0;label()};
+  const label=()=>{if(n<2)return;$('.turn span',v).textContent=`${at+1} of ${n}`;$('#back',v).disabled=!at;$('#next',v).disabled=at===n-1};label();
+  const keys=e=>{if(n<2||v.classList.contains('shut')||e.target.matches?.('input,textarea,video'))return;if(e.key==='ArrowRight')go(at+1);if(e.key==='ArrowLeft')go(at-1)};addEventListener('keydown',keys);
+  if(n>1){$('#back',v).onclick=()=>go(at-1);$('#next',v).onclick=()=>go(at+1)}
+  const start=()=>{const a=all.find(d=>d.auto);if(a)$(`[data-id="${CSS.escape(a.id)}"]`,v)?._play?.()};
+  if(doc.env.on||all.some(d=>d.auto)){
     v.classList.add('shut');const g=document.createElement('div');g.className='gate';
     g.innerHTML=`<button class="big-env" style="--c:${col(doc.env.c,'#d9839a')}" aria-label="Open the letter"><div class="back"></div><div class="let"></div><div class="front"></div><div class="flap"></div><div class="wax">${STICKERS.seal}</div><div class="lab">${esc(doc.env.label)}</div></button><p>Tap to open</p>`;
     v.append(g);$('button',g).onclick=()=>{if(g.classList.contains('go'))return;g.classList.add('go');start();setTimeout(()=>v.classList.remove('shut'),800);setTimeout(()=>g.remove(),1400)};
   }
-  if(onClose)$('.x',v).onclick=()=>{hush();removeEventListener('resize',fit);v.remove();onClose()};
+  if(onClose)$('.x',v).onclick=()=>{hush();removeEventListener('resize',fit);removeEventListener('keydown',keys);v.remove();onClose()};
 };
 
 if(window.LETTER){media=window.LETTER.media;openLetter(window.LETTER.doc)}
@@ -598,20 +611,29 @@ const STARTERS={
    it('text',36,130,{text:'Write your birthday wishes here.',w:408,size:24}),it('sticker',-24,-16,{s:'bowPink',w:112,r:-10}),
    it('musicbox',40,200,{tune:'Happy Birthday',auto:true,label:'Make a wish',w:200}),it('image',254,206,{r:4,w:184}),
    it("scratch",32,470,{r:-3,w:184}),it("coupons",228,454,{w:222,title:'Birthday coupons'})],{rule:'plain',c:'#fffaf0'}),
+ 'Three-page letter':()=>({...base('A letter in three pages','meadow',620,'#c25468',[
+   it('sticker',182,60,{s:'tulip',w:116}),it('text',36,262,{text:'For you',font:'Calligraphy',size:72,w:408,align:'center',color:'#a11834'}),
+   it('text',60,390,{text:'Three small pages. Take your time.',size:23,w:360,align:'center'}),it('musicbox',165,456,{w:150,tune:'Für Elise',auto:true,label:'Play as you read'})],{h:700,rule:'plain',c:'#fffaf0'}),
+   more:[{paper:{rule:'lined',c:'#ffffff',h:700},items:[it('text',36,40,{text:'Dear you,',font:'Pen script',size:44,w:400}),
+     it('text',36,120,{text:'Write the main part of your letter here. There is plenty of room, so tell the whole story: how it started, what you noticed first, and what you never got around to saying.',w:408,size:23}),it('image',140,350,{r:-3,w:200})]},
+    {paper:{rule:'plain',c:'#fffaf0',h:700},items:[it('text',36,40,{text:'One last thing',font:'Pen script',size:44,w:400}),it('jar',44,140,{w:160}),it('coupons',228,146,{w:220}),
+     it('note',120,430,{w:240,r:-2,label:'Open this last'}),it('text',90,626,{text:'Always yours',font:'Old ink',size:22,w:300,align:'center'})]}]}),
  'Blank':()=>base('New letter','lilac',680,'#a58bd0',[it('text',36,58,{w:408,size:23})])};
 
-const SHELF={'For a partner':['Open when you miss me','Anniversary','Asking you out'],'For a friend':['Best friend','Open when you have a bad day','Friends far apart'],'For anyone':['Music letter','Vertical song letter','Player without music','New Year','Birthday','Blank']};
+const SHELF={'For a partner':['Open when you miss me','Anniversary','Asking you out'],'For a friend':['Best friend','Open when you have a bad day','Friends far apart'],'For anyone':['Music letter','Vertical song letter','Player without music','Three-page letter','New Year','Birthday','Blank']};
 
 document.body.insertAdjacentHTML('afterbegin',`<div id="editor">
 <header id="top"><button class="btn" id="mine">My letters</button><input id="title" aria-label="Letter name"><span id="saved" role="status"></span>
 <button class="btn ic" id="undo" aria-label="Undo">${ic('undo')}</button><button class="btn ic" id="redo" aria-label="Redo">${ic('redo')}</button>
 <button class="btn" id="preview">Preview</button><button class="btn main" id="export">Export letter</button></header>
 <aside id="panel"></aside><main id="stage"><div class="bg"></div><div id="scroll"><div class="fit edit">${PAPER}</div></div>
-<div id="zoom"><button class="btn" id="zo" aria-label="Zoom out">−</button><button class="btn" id="zf">Fit</button><button class="btn" id="zi" aria-label="Zoom in">+</button></div></main></div>
+<div id="pages" role="group" aria-label="Pages"></div><div id="zoom"><button class="btn" id="zo" aria-label="Zoom out">−</button><button class="btn" id="zf">Fit</button><button class="btn" id="zi" aria-label="Zoom in">+</button></div></main></div>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>`);
-let doc,sel=null,hist=[],hi=0,zoom=1,S=1;
+let doc,pg=0,sel=null,hist=[],hi=0,zoom=1,S=1;
+const P=()=>pg?doc.more[pg-1]:doc,everything=()=>pagesOf(doc).flatMap(p=>p.items);
+const setPages=a=>{const m=a.map(({items,paper})=>({items,paper}));doc.items=m[0].items;doc.paper=m[0].paper;if(m.length>1)doc.more=m.slice(1);else delete doc.more};
 const paper=$('#stage .paper'),panel=$('#panel');
-const node=id=>$(`#stage [data-id="${id}"]`),cur=()=>doc.items.find(d=>d.id===sel);
+const node=id=>$(`#stage [data-id="${id}"]`),cur=()=>P().items.find(d=>d.id===sel);
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)};
 
 /* storage */
@@ -626,23 +648,33 @@ const addMedia=async data=>{const id=uid('m_');media[id]=data;try{await tx('medi
 const commit=()=>{const s=JSON.stringify(doc);if(s===hist[hi])return;hist=hist.slice(Math.max(0,hi-80),hi+1);hist.push(s);hi=hist.length-1;btns();save()};
 let ct;const soon=()=>{clearTimeout(ct);ct=setTimeout(commit,500)};
 const btns=()=>{$('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1};
-const jump=n=>{clearTimeout(ct);commit();const k=hi+n;if(k<0||k>=hist.length)return;hi=k;doc=JSON.parse(hist[hi]);draw();save()};
+const jump=n=>{clearTimeout(ct);commit();const k=hi+n;if(k<0||k>=hist.length)return;hi=k;const was=pagesOf(doc).map(p=>JSON.stringify([p.items,p.paper]));doc=JSON.parse(hist[hi]);const now=pagesOf(doc),i=now.findIndex((p,j)=>JSON.stringify([p.items,p.paper])!==was[j]);
+  if(i>=0)pg=i;pg=Math.min(pg,now.length-1);draw();save()};
 
 /* canvas */
-const fit=()=>{const w=$('#scroll').clientWidth-24;S=Math.min(1.1,w/500)*zoom;paper.style.transform=`scale(${S})`;const f=paper.parentNode;f.style.width=480*S+'px';f.style.height=doc.paper.h*S+'px'};
-const look=()=>{$('#stage .bg').style.background=bgCss(doc.bg);sheet(paper,doc.paper);fit()};
+const fit=()=>{const w=$('#scroll').clientWidth-24;S=Math.min(1.1,w/500)*zoom;paper.style.transform=`scale(${S})`;const f=paper.parentNode;f.style.width=480*S+'px';f.style.height=P().paper.h*S+'px'};
+const look=()=>{$('#stage .bg').style.background=bgCss(doc.bg);sheet(paper,P().paper);fit()};
 const add=d=>{const e=build(d,false);e.tabIndex=0;e.setAttribute('aria-label',WIDGETS[d.type].name);paper.append(e);return e};
-const draw=()=>{$('#title').value=doc.title;$$('.item',paper).forEach(e=>e.remove());doc.items.forEach(add);if(!cur())sel=null;look();mark();side();btns()};
+const draw=()=>{$('#title').value=doc.title;$$('.item',paper).forEach(e=>e.remove());P().items.forEach(add);if(!cur())sel=null;look();mark();side();btns();tabs()};
+const tabs=()=>{const n=pagesOf(doc).length;$('#pages').innerHTML=Array.from({length:n},(_,i)=>`<button class="btn" data-pg="${i}" aria-pressed="${i===pg}" aria-label="Page ${i+1}">${n>1?i+1:'Page 1'}</button>`).join('')+'<button class="btn" data-pg="new">+ Page</button>';$('#pages [aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})};
+const turn=i=>{clearTimeout(ct);commit();pg=i;sel=null;draw();$('#scroll').scrollTop=0};
+const reshape=(f,to)=>{const a=pagesOf(doc).map(({items,paper})=>({items,paper}));f(a);setPages(a);pg=Math.max(0,Math.min(to,a.length-1));sel=null;draw();$('#scroll').scrollTop=0;commit()};
+const pageAct={
+  new:()=>pagesOf(doc).length>=30?toast('A letter can have up to 30 pages.'):reshape(a=>a.splice(pg+1,0,{items:[],paper:{...a[pg].paper,h:680}}),pg+1),
+  copy:()=>pagesOf(doc).length>=30?toast('A letter can have up to 30 pages.'):reshape(a=>{const c=JSON.parse(JSON.stringify(a[pg]));c.items.forEach(d=>{d.id=uid('i_');if(d.auto)d.auto=false});a.splice(pg+1,0,c)},pg+1),
+  up:()=>reshape(a=>a.splice(pg-1,0,a.splice(pg,1)[0]),pg-1),down:()=>reshape(a=>a.splice(pg+1,0,a.splice(pg,1)[0]),pg+1),
+  kill:()=>{reshape(a=>a.splice(pg,1),pg);toast('Page deleted. Undo brings it back.')}};
+$('#pages').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.pg==='new'?pageAct.new():+b.dataset.pg!==pg&&turn(+b.dataset.pg)};
 const mark=()=>{$$('.h',paper).forEach(e=>e.remove());$$('.sel',paper).forEach(e=>e.classList.remove('sel'));const e=sel&&node(sel);if(e){e.classList.add('sel');e.insertAdjacentHTML('beforeend','<i class="h rot" title="Rotate"></i><i class="h size" title="Resize"></i>')}};
 const pick=id=>{if(sel===id)return;sel=id;mark();side()};
-const grow=d=>{const b=d.y+node(d.id).offsetHeight+30;if(b>doc.paper.h){doc.paper.h=Math.min(3000,Math.round(b));look()}};
-const insert=d=>{doc.items.push(d);add(d);sel=d.id;grow(d);mark();side();commit()};
-const spotFor=w=>{const r=$('#scroll').getBoundingClientRect(),p=paper.getBoundingClientRect(),y=(r.top+r.height*.3-p.top)/S,n=doc.items.length%5*12;return[Math.max(10,240-w/2)+n,Math.max(20,Math.min(doc.paper.h-160,y))+n]};
-const drop=()=>{const d=cur();if(d){doc.items=doc.items.filter(x=>x!==d);node(sel).remove();sel=null;mark();side();commit()}};
+const grow=d=>{const b=d.y+node(d.id).offsetHeight+30;if(b>P().paper.h){P().paper.h=Math.min(3000,Math.round(b));look()}};
+const insert=d=>{P().items.push(d);add(d);sel=d.id;grow(d);mark();side();commit()};
+const spotFor=w=>{const r=$('#scroll').getBoundingClientRect(),p=paper.getBoundingClientRect(),y=(r.top+r.height*.3-p.top)/S,n=P().items.length%5*12;return[Math.max(10,240-w/2)+n,Math.max(20,Math.min(P().paper.h-160,y))+n]};
+const drop=()=>{const d=cur();if(d){P().items=P().items.filter(x=>x!==d);node(sel).remove();sel=null;mark();side();commit()}};
 const dupe=()=>{const d=cur();if(d)insert({...JSON.parse(JSON.stringify(d)),id:uid('i_'),x:d.x+18,y:d.y+18})};
-const layer=n=>{const d=cur();doc.items=doc.items.filter(x=>x!==d);n>0?doc.items.push(d):doc.items.unshift(d);draw();commit()};
+const layer=n=>{const d=cur();P().items=P().items.filter(x=>x!==d);n>0?P().items.push(d):P().items.unshift(d);draw();commit()};
 
-const typing=el=>{const d=doc.items.find(x=>x.id===el.dataset.id);if(d?.type!=='text')return;pick(d.id);el.classList.add('typing');const t=$('.txt',el);t.contentEditable='true';try{t.contentEditable='plaintext-only'}catch{}t.focus();const r=document.createRange();r.selectNodeContents(t);getSelection().removeAllRanges();getSelection().addRange(r);
+const typing=el=>{const d=P().items.find(x=>x.id===el.dataset.id);if(d?.type!=='text')return;pick(d.id);el.classList.add('typing');const t=$('.txt',el);t.contentEditable='true';try{t.contentEditable='plaintext-only'}catch{}t.focus();const r=document.createRange();r.selectNodeContents(t);getSelection().removeAllRanges();getSelection().addRange(r);
   t.oninput=()=>{d.text=t.innerText;const a=$('#f-text');if(a)a.value=d.text;soon()};
   t.onblur=()=>{el.classList.remove('typing');t.contentEditable='false';getSelection().removeAllRanges();commit()}};
 paper.addEventListener('dblclick',e=>{const i=e.target.closest('.item');if(i)typing(i)});
@@ -699,12 +731,13 @@ const tiles=g=>Object.entries(WIDGETS).filter(([,w])=>w.group===g).map(([k,w])=>
 const side=()=>{
   const d=cur();panel.scrollTop=0;
   if(d){const W=WIDGETS[d.type];
-    panel.innerHTML=`<div class="head"><h2>${W.name}</h2><button class="btn" id="done">Done</button></div>${W.fields.map(f=>field(d,f)).join('')}<label class="f"><span>Tilt</span><input type="range" min="-180" max="180" data-k="r" id="f-r" value="${+d.r||0}"></label><div class="row"><button class="btn" id="front">To front</button><button class="btn" id="behind">To back</button><button class="btn" id="dup">Duplicate</button><button class="btn" id="del">Delete</button></div>`;
-    $('#done').onclick=()=>pick(null);$('#front').onclick=()=>layer(1);$('#behind').onclick=()=>layer(-1);$('#dup').onclick=dupe;$('#del').onclick=drop;return}
-  const p=doc.paper;
+    panel.innerHTML=`<div class="head"><h2>${W.name}</h2><button class="btn" id="done">Done</button></div>${W.fields.map(f=>field(d,f)).join('')}<label class="f"><span>Tilt</span><input type="range" min="-180" max="180" data-k="r" id="f-r" value="${+d.r||0}"></label>${pagesOf(doc).length>1?`<label class="f"><span>Page</span><select id="topage">${pagesOf(doc).map((_,i)=>`<option value="${i}" ${i===pg?'selected':''}>Page ${i+1}</option>`).join('')}</select></label>`:''}<div class="row"><button class="btn" id="front">To front</button><button class="btn" id="behind">To back</button><button class="btn" id="dup">Duplicate</button><button class="btn" id="del">Delete</button></div>`;
+    if($('#topage'))$('#topage').onchange=e=>{const to=+e.target.value,id=sel;reshape(a=>{a[pg].items=a[pg].items.filter(x=>x!==d);a[to].items.push(d)},to);pick(id);grow(d);commit()};$('#done').onclick=()=>pick(null);$('#front').onclick=()=>layer(1);$('#behind').onclick=()=>layer(-1);$('#dup').onclick=dupe;$('#del').onclick=drop;return}
+  const p=P().paper;
   panel.innerHTML=`<h2>Elements</h2><div class="tiles">${tiles(0)}</div><h2>Songs</h2><div class="tiles">${tiles(1)}</div><h2>Widgets</h2><div class="tiles">${tiles(2)}</div>
   <h2>Stickers</h2><div class="tiles">${Object.keys(STICKERS).map(k=>`<button class="stk" data-stk="${k}" aria-label="Add ${k} sticker">${STICKERS[k]}</button>`).join('')}</div>
   <h2>Background</h2><div class="sw">${Object.keys(BG).map(k=>`<button data-bg="${k}" aria-label="${BG[k][0]}" title="${BG[k][0]}" aria-pressed="${!doc.bg.img&&doc.bg.id===k}"></button>`).join('')}<button id="bgup" class="btn" aria-label="Use your own background" title="Use your own picture" aria-pressed="${!!doc.bg.img}">+</button></div>
+  <h2>${pagesOf(doc).length>1?`Page ${pg+1} of ${pagesOf(doc).length}`:'Pages'}</h2><div class="row"><button class="btn" data-page="new">Add page</button><button class="btn" data-page="copy">Duplicate</button>${pagesOf(doc).length>1?`<button class="btn" data-page="up" ${pg?'':'disabled'}>Move earlier</button><button class="btn" data-page="down" ${pg<pagesOf(doc).length-1?'':'disabled'}>Move later</button><button class="btn" data-page="kill">Delete page</button>`:''}</div>
   <h2>Paper</h2>${field(p,['rule','Lines','select',Object.keys(RULE)])}${field(p,['c','Paper colour','color'])}${field(p,['h','Length','range',[400,3000]])}
   <h2>Opening envelope</h2>${field(doc.env,['on','Start with a sealed envelope','check'])}${field(doc.env,['label','On the envelope','text'])}${field({ec:doc.env.c},['ec','Envelope colour','color'])}`;
   $$('[data-bg]',panel).forEach(b=>b.style.background=bgCss({id:b.dataset.bg}));
@@ -714,8 +747,8 @@ panel.addEventListener('input',e=>{const k=e.target.dataset.k,d=cur(),v=e.target
   if(e.target.dataset.tr){d.tracks[e.target.dataset.tr].title=v;fill(node(sel),d,false);return soon()}
   if(d&&e.target.dataset.sub){const s=e.target.dataset;d[s.in][s.ri][s.sub]=v;fill(node(sel),d,false);return soon()}
   if(!k)return;
-  if(d){d[k]=v;if(k==='capon'&&v)($('#f-cap')||$('[data-cap]',panel))?.focus();if(k==='auto'&&v)doc.items.forEach(x=>{if(x!==d&&x.auto)x.auto=false});k==='r'?place(node(sel),d):fill(node(sel),d,false)}
-  else if(k==='ec')doc.env.c=v;else if(k==='on'||k==='label')doc.env[k]=v;else{doc.paper[k]=v;look()}
+  if(d){d[k]=v;if(k==='capon'&&v)($('#f-cap')||$('[data-cap]',panel))?.focus();if(k==='auto'&&v)everything().forEach(x=>{if(x!==d&&x.auto)x.auto=false});k==='r'?place(node(sel),d):fill(node(sel),d,false)}
+  else if(k==='ec')doc.env.c=v;else if(k==='on'||k==='label')doc.env[k]=v;else{P().paper[k]=v;look()}
   soon()});
 let rec=null;
 const record=async b=>{
@@ -724,15 +757,16 @@ const record=async b=>{
   const d=cur(),type=['audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t)),parts=[];if(!d)return s.getTracks().forEach(t=>t.stop());
   rec=new MediaRecorder(s,type?{mimeType:type}:{});rec.ondataavailable=e=>parts.push(e.data);
   rec.onstop=async()=>{const mt=(rec.mimeType||'audio/webm').split(';')[0];rec=null;s.getTracks().forEach(t=>t.stop());const m=await addMedia(await read(new Blob(parts,{type:mt})));
-    const now=doc.items.find(x=>x.id===d.id);if(!now)return;now.tracks=[{m,title:'Voice note'}];fill(node(now.id),now,false);if(sel===now.id)side();commit()};
+    const now=everything().find(x=>x.id===d.id);if(!now)return;now.tracks=[{m,title:'Voice note'}];if(node(now.id))fill(node(now.id),now,false);if(sel===now.id)side();commit()};
   rec.start();b.textContent='Stop recording';toast('Recording. Press Stop when you are done.')};
 panel.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+  if(s.page)return pageAct[s.page]();
   if(s.add){const w=WIDGETS[s.add].w,[x,y]=spotFor(w),d=it(s.add,x,y);insert(d);if(s.add==='text')typing(node(d.id));return}
   if(s.stk){const[x,y]=spotFor(90);return insert(it('sticker',x,y,{s:s.stk}))}
   if(s.bg){doc.bg={id:s.bg};look();$$('[aria-pressed]',panel).forEach(n=>n.setAttribute('aria-pressed',n===b));return commit()}
   if(b.id==='bgup'){const[m]=await pics();if(m){doc.bg={id:doc.bg.id,img:m};look();if(!sel)side();commit()}return}
   if(b.id==='rec')return record(b);
-  const d=cur();if(!d)return;const again=()=>{const now=doc.items.find(x=>x.id===d.id);if(!now)return;fill(node(now.id),now,false);grow(now);if(sel===now.id){const y=panel.scrollTop;side();panel.scrollTop=y}commit()};
+  const d=cur();if(!d)return;const again=()=>{const now=everything().find(x=>x.id===d.id);if(!now)return;if(node(now.id)){fill(node(now.id),now,false);grow(now)}if(sel===now.id){const y=panel.scrollTop;side();panel.scrollTop=y}commit()};
   if(s.addrow){d[s.addrow].push({...WIDGETS[d.type].fields.find(f=>f[0]===s.addrow)[3].blank});return again()}
   if(s.rise){const a=d[s.in],i=+s.rise;a.splice(i-1,0,a.splice(i,1)[0]);return again()}
   if('rowup' in s){const r=d[s.in][s.ri],[m]=await pics();if(m){r[s.sub]=m;again()}return}
@@ -748,7 +782,7 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('button');if(!
 
 /* letters: open, duplicate, delete, back up */
 const load=async d=>{if(st)await store();const need=refs(d);for(const id of need)if(!media[id]){const v=await tx('media','readonly',s=>s.get(id)).catch(()=>0);if(v)media[id]=v}
-  delete d.at;doc=d;sel=null;hist=[JSON.stringify(doc)];hi=0;try{localStorage.lastLetter=d.id}catch{}draw();save()};
+  delete d.at;doc=d;pg=0;sel=null;hist=[JSON.stringify(doc)];hi=0;try{localStorage.lastLetter=d.id}catch{}draw();save()};
 const down=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)};
 const fname=()=>(doc.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'letter');
 const pack=()=>({doc,media:Object.fromEntries(refs(doc).filter(i=>media[i]).map(i=>[i,media[i]]))});
@@ -766,7 +800,7 @@ const letters=async()=>{const all=(await tx('letters','readonly',s=>s.getAll()).
     else if(s.kill){if(b.textContent!=='Sure?'){b.textContent='Sure?';return}const gone=f(s.kill),keep=new Set(all.filter(l=>l!==gone).concat(doc).flatMap(refs));
       await tx('letters','readwrite',t=>{t.delete(gone.id)});await tx('media','readwrite',t=>{refs(gone).filter(m=>!keep.has(m)).forEach(m=>t.delete(m))});letters()}
     else if(b.id==='bk')down(fname()+'.letter.json',JSON.stringify(pack()),'application/json');
-    else if(b.id==='rs'){const[file]=await choose('.json');if(!file)return;try{const p=JSON.parse(await file.text());if(!p.doc?.paper||!p.doc.env||!p.doc.bg||!p.doc.items.every(d=>Object.hasOwn(WIDGETS,d.type)&&/^\w+$/.test(d.id)))throw 0;
+    else if(b.id==='rs'){const[file]=await choose('.json');if(!file)return;try{const p=JSON.parse(await file.text());if(!p.doc?.paper||!p.doc.env||!p.doc.bg||!pagesOf(p.doc).every(q=>q?.paper&&Array.isArray(q.items))||!pagesOf(p.doc).flatMap(q=>q.items).every(d=>Object.hasOwn(WIDGETS,d.type)&&/^\w+$/.test(d.id)))throw 0;
       for(const[k,v]of Object.entries(p.media||{}))if(/^m_[a-z0-9]+$/.test(k)&&/^data:[\w.+/-]+(;[^,]*)?;base64,/.test(v)){media[k]=v;await tx('media','readwrite',t=>t.put(v,k)).catch(flop)}
       g.close();load({...p.doc,id:uid('l_')})}catch{toast('That file is not a letter backup.')}}
   }};
@@ -775,9 +809,9 @@ const letters=async()=>{const all=(await tx('letters','readonly',s=>s.getAll()).
 const FONT_NAMES={Caveat:'Caveat',Gaegu:'Gaegu','Pen script':'Nanum Pen Script','Old ink':'Homemade Apple',Calligraphy:'Pinyon Script',Typewriter:'Special Elite',Classic:'Cormorant Garamond',Clean:'Figtree'};
 const urlData=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return read(await r.blob())};
 let sheetText;const fontFiles=new Map();
-const fontCss=async()=>{ // only the fonts and alphabets this letter uses
+const fontCss=async(text,items)=>{ // only the fonts and alphabets this letter uses
   sheetText??=await(await fetch($('#fonts').href)).text();
-  const fam=new Set(['Caveat','Figtree',...doc.items.filter(d=>d.type==='text').map(d=>FONT_NAMES[d.font]||'Gaegu')]),chars=[...new Set(paper.textContent+'0123456789')].map(c=>c.codePointAt(0)),out=[];
+  const fam=new Set(['Caveat','Figtree',...items.filter(d=>d.type==='text').map(d=>FONT_NAMES[d.font]||'Gaegu')]),chars=[...new Set(text+'0123456789')].map(c=>c.codePointAt(0)),out=[];
   for(const b of sheetText.match(/@font-face\s*{[^}]+}/g)||[]){
     if(!fam.has(b.match(/font-family:\s*'([^']+)'/)?.[1]))continue;
     const rg=(b.match(/unicode-range:\s*([^;]+)/)?.[1]||'U+0-10FFFF').split(',').map(x=>{const[a,z]=x.trim().slice(2).split('-');return[parseInt(a.replace(/\?/g,'0'),16),parseInt(z||a.replace(/\?/g,'F'),16)]});
@@ -790,7 +824,7 @@ const still=el=>{ // a clean copy of an item, with nothing that a picture cannot
   const c=el.cloneNode(true),from=$$('canvas',el);
   $$('canvas',c).forEach((x,i)=>{const m=new Image();m.src=from[i].toDataURL();m.style.cssText='position:absolute;inset:0;width:100%;height:100%';x.replaceWith(m)});
   $$('.h,.spe',c).forEach(x=>x.remove());c.classList.remove('sel','typing');
-  const d=doc.items.find(x=>x.id===el.dataset.id);
+  const d=everything().find(x=>x.id===el.dataset.id);
   $$('iframe,.yt,video',c).forEach(x=>{const b=document.createElement('div');b.className='ph';const u=parse(d.url);const t=document.createElement('b');t.style.cssText='font:600 24px Caveat,cursive;color:#2d2029';t.textContent=u?(d.type==='youtube'?'Watch this':'Listen to this'):'A video for you';b.textContent=u?`${u.hostname}${u.pathname}${u.searchParams.has('v')?'?v='+u.searchParams.get('v'):''}`:'Open the letter to watch it';b.prepend(t);b.style.cssText='overflow-wrap:anywhere;align-content:center;border-radius:12px;font-size:13px';x.replaceWith(b)});
   return c};
 let shotCss;
@@ -802,17 +836,25 @@ const shoot=async(root,w,h,k)=>{ // HTML to canvas, through an SVG image
   const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w*k}" height="${h*k}" viewBox="0 0 ${w} ${h}"><foreignObject width="${w}" height="${h}">${x}</foreignObject></svg>`);
   await i.decode();await new Promise(r=>setTimeout(r,120));
   const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c};
-const ready=async()=>{let f='';try{f=await fontCss()}catch{toast('The handwriting fonts could not load, so this export uses plain ones.')}
+const staged=async p=>{ // draws any page out of sight, so pages that are not open can be exported too
+  const r=document.createElement('div');r.className='edit';r.style.cssText='position:fixed;left:-9999px;top:0;width:480px';r.innerHTML=PAPER;document.body.append(r);p.items.forEach(d=>$('.paper',r).append(build(d,false)));
+  r.offsetHeight;await Promise.all([document.fonts.load('600 46px Caveat').catch(()=>{}),document.fonts.ready,...$$('img',r).map(i=>i.decode().catch(()=>{}))]);
+  try{await ready(r.textContent,p.items)}catch(e){r.remove();throw e}return r};
+const ready=async(text,items)=>{let f='';try{f=await fontCss(text,items)}catch{toast('The handwriting fonts could not load, so this export uses plain ones.')}
   shotCss=$('#css').textContent+f+'*{animation:none!important;transition:none!important}'};
 const blobOf=(c,type,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),type,q));
 const SIZES={small:['Small, for chats',1080],medium:['Medium, for sharing',1700],large:['Large, for posting',2400],xl:['Extra large, for printing',3600]};
 let size='medium';try{if(Object.hasOwn(SIZES,localStorage.pictureSize))size=localStorage.pictureSize}catch{}
-const EDGE=44,pixels=k=>{const w=480+EDGE*2,h=+doc.paper.h+EDGE*2,z=Math.min(SIZES[k][1]/w,16000/h,Math.sqrt(8e7/(w*h)));return{z,w:Math.round(w*z),h:Math.round(h*z)}}; // stays inside what browsers can draw
-const picture=async type=>{
-  await ready();const m=EDGE,w=480+m*2,h=+doc.paper.h+m*2,r=document.createElement('div');
+const EDGE=44,pixels=(k,p=P())=>{const w=480+EDGE*2,h=+p.paper.h+EDGE*2,z=Math.min(SIZES[k][1]/w,16000/h,Math.sqrt(8e7/(w*h)));return{z,w:Math.round(w*z),h:Math.round(h*z)}}; // stays inside what browsers can draw
+let scope='all';const chosen=()=>scope==='one'?[P()]:pagesOf(doc);
+const drawPage=async(p,type)=>{
+  const src=await staged(p),m=EDGE,w=480+m*2,h=+p.paper.h+m*2,r=document.createElement('div');
   r.innerHTML=`<div class="bg"></div>${PAPER}`;$('.bg',r).style.background=bgCss(doc.bg);
-  const p=$('.paper',r);sheet(p,doc.paper);p.style.left=p.style.top=m+'px';$$('.item',paper).forEach(e=>p.append(still(e)));
-  return blobOf(await shoot(r,w,h,pixels(size).z),type,.92)};
+  const q=$('.paper',r);sheet(q,p.paper);q.style.left=q.style.top=m+'px';$$('.item',src).forEach(e=>q.append(still(e)));src.remove();
+  return blobOf(await shoot(r,w,h,pixels(size,p).z),type,.92)};
+const picture=async type=>{const list=chosen();if(list.length===1)return drawPage(list[0],type);
+  const out=[];for(const[i,p]of list.entries())out.push([`${fname()}-page-${pad(i+1)}.${type.slice(6)}`,new Uint8Array(await(await drawPage(p,type)).arrayBuffer())]);
+  return new Blob(zip(out),{type:'application/zip'})};
 
 /* a .docx is a zip of XML; the files are stored without compression */
 const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0});
@@ -824,27 +866,30 @@ const zip=files=>{const enc=new TextEncoder(),parts=[],dir=[];let at=0;
   return[...parts,...dir,new Uint8Array(e.buffer)]};
 const WORD_FONT={Calligraphy:'Monotype Corsiva',Typewriter:'Courier New',Classic:'Georgia',Clean:'Segoe UI'};
 const word=async()=>{
-  await ready();const m=30,W=480+m*2,H=+doc.paper.h+m*2,inch=Math.min(8/W,21.9/H),emu=n=>Math.round(n*inch*914400),x=s=>esc(String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,''));
-  const files=[],rels=[],runs=[];let id=1;
+  const m=30,W=480+m*2,list=chosen();let H,inch,runs,id=1,body='';const emu=n=>Math.round(n*inch*914400),x=s=>esc(String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,''));
+  const files=[],rels=[];
   const png=async c=>new Uint8Array(await(await blobOf(c,'image/png')).arrayBuffer());
   const anchor=(l,t,w,h,behind,name,link,inner)=>`<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${id}" behindDoc="${behind}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${emu(l)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>${emu(t)}</wp:posOffset></wp:positionV><wp:extent cx="${emu(w)}" cy="${emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="${x(name)} ${id}" descr="${x(name)}">${link||''}</wp:docPr><wp:cNvGraphicFramePr/><a:graphic>${inner}</a:graphic></wp:anchor>`;
   const pic=async(c,l,t,w,h,behind,name,url)=>{const n=files.length+1;files.push([`word/media/p${n}.png`,await png(c)]);rels.push(`<Relationship Id="p${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/p${n}.png"/>`);
     let link='';if(url){rels.push(`<Relationship Id="u${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${x(url.href)}" TargetMode="External"/>`);link=`<a:hlinkClick r:id="u${n}"/>`}
     runs.push(`<w:r><w:drawing>${anchor(l,t,w,h,behind,name,link,`<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${x(name)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="p${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData>`)}</w:drawing></w:r>`);id++};
-  const back=document.createElement('div'),pc=col(doc.paper.c);back.style.cssText=`position:absolute;inset:0;background:${(RULE[doc.paper.rule]||'none')==='none'?'':RULE[doc.paper.rule]+','}${pc}`;
+  for(const[pi,p]of list.entries()){H=+p.paper.h+m*2;inch=Math.min(8/W,21.9/H);runs=[];const src=await staged(p);
+  const back=document.createElement('div'),pc=col(p.paper.c);back.style.cssText=`position:absolute;inset:0;background:${(RULE[p.paper.rule]||'none')==='none'?'':RULE[p.paper.rule]+','}${pc}`;
   await pic(await shoot(back,W,H,2),0,0,W,H,1,'Paper');
-  for(const d of doc.items){const e=node(d.id),h=e.offsetHeight,r=(+d.r||0)*Math.PI/180;
+  for(const d of p.items){const e=$(`[data-id="${d.id}"]`,src),h=e.offsetHeight,r=(+d.r||0)*Math.PI/180;
     if(d.type==='text'){const pt=(+d.size||22)*inch*72,sz=Math.round(pt*2*.94),line=Math.round(pt*1.3*20),font=WORD_FONT[d.font]||'Ink Free',al=['center','right'].includes(d.align)?d.align:'left';
       const ps=String(d.text).split('\n').map(t=>`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${line}" w:lineRule="exact"/><w:jc w:val="${al}"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}"/><w:color w:val="${col(d.color,'#2d2029').slice(1)}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r></w:p>`).join('');
       runs.push(`<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing>${anchor(m+d.x,m+d.y,d.w,h,0,'Text','',`<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm rot="${Math.round((+d.r||0)*60000)}"><a:off x="0" y="0"/><a:ext cx="${emu(d.w)}" cy="${emu(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr><wps:txbx><w:txbxContent>${ps}</w:txbxContent></wps:txbx><wps:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"><a:spAutoFit/></wps:bodyPr></wps:wsp></a:graphicData>`)}</w:drawing></mc:Choice></mc:AlternateContent></w:r>`);id++;continue}
     const g=16,bw=Math.ceil(Math.abs(d.w*Math.cos(r))+Math.abs(h*Math.sin(r))+g*2),bh=Math.ceil(Math.abs(d.w*Math.sin(r))+Math.abs(h*Math.cos(r))+g*2),c=still(e);c.style.left=(bw-d.w)/2+'px';c.style.top=(bh-h)/2+'px';
     await pic(await shoot(c,bw,bh,2.5),m+d.x-(bw-d.w)/2,m+d.y-(bh-h)/2,bw,bh,0,WIDGETS[d.type].name,parse(d.url))}
-  const tw=n=>Math.round(n*inch*1440),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',O='http://schemas.openxmlformats.org/';
+  src.remove();const tw=n=>Math.round(n*inch*1440),sect=`<w:sectPr><w:pgSz w:w="${tw(W)}" w:h="${tw(H)}"/><w:pgMar w:top="360" w:right="360" w:bottom="360" w:left="360" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>`,last=pi===list.length-1;
+  body+=`<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>${last?'':sect}</w:pPr>${runs.join('')}</w:p>${last?sect:''}`}
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',O='http://schemas.openxmlformats.org/';
   return new Blob(zip([
     ['[Content_Types].xml',`${X}<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`],
     ['_rels/.rels',`${X}<Relationships xmlns="${O}package/2006/relationships"><Relationship Id="r1" Type="${O}officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
     ['word/_rels/document.xml.rels',`${X}<Relationships xmlns="${O}package/2006/relationships">${rels.join('')}</Relationships>`],
-    ['word/document.xml',`${X}<w:document xmlns:w="${O}wordprocessingml/2006/main" xmlns:r="${O}officeDocument/2006/relationships" xmlns:wp="${O}drawingml/2006/wordprocessingDrawing" xmlns:a="${O}drawingml/2006/main" xmlns:pic="${O}drawingml/2006/picture" xmlns:mc="${O}markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><w:body><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>${runs.join('')}</w:p><w:sectPr><w:pgSz w:w="${tw(W)}" w:h="${tw(H)}"/><w:pgMar w:top="360" w:right="360" w:bottom="360" w:left="360" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`],
+    ['word/document.xml',`${X}<w:document xmlns:w="${O}wordprocessingml/2006/main" xmlns:r="${O}officeDocument/2006/relationships" xmlns:wp="${O}drawingml/2006/wordprocessingDrawing" xmlns:a="${O}drawingml/2006/main" xmlns:pic="${O}drawingml/2006/picture" xmlns:mc="${O}markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><w:body>${body}</w:body></w:document>`],
     ...files]),{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})};
 const EXPORTS={
   html:['Interactive letter (.html)','Everything works: songs, widgets and the envelope',async()=>new Blob([html()],{type:'text/html'})],
@@ -852,12 +897,13 @@ const EXPORTS={
   jpeg:['Picture (.jpeg)','Smaller file, easy to send in a chat',()=>picture('image/jpeg')],
   docx:['Word document (.docx)','You can still edit the text; widgets become pictures',word]};
 const exporter=()=>{const g=$('#dlg');
-  g.innerHTML=`<div class="head"><h2 style="font-size:22px!important">Export letter</h2><button class="btn" id="cl">Close</button></div>${Object.entries(EXPORTS).map(([k,[n,s]])=>(k==='png'?`<label class="f" style="margin:20px 0 0"><span>Picture size (PNG and JPEG)</span><select id="psize">${Object.entries(SIZES).map(([z,[t]])=>`<option value="${z}" ${z===size?'selected':''}>${t}: ${pixels(z).w} × ${pixels(z).h} pixels</option>`).join('')}</select></label>`:'')+`<button class="opt" data-ex="${k}"><b>${n}</b><span>${s}</span></button>`).join('')}<p class="note" style="margin:14px 0 0">Pictures and Word files are a still copy: music does not play, and hidden notes and scratch cards stay closed.</p>`;
+  g.innerHTML=`<div class="head"><h2 style="font-size:22px!important">Export letter</h2><button class="btn" id="cl">Close</button></div>${Object.entries(EXPORTS).map(([k,[n,s]])=>(k==='png'?`${pagesOf(doc).length>1?`<label class="f" style="margin:20px 0 0"><span>Pages (pictures and Word)</span><select id="pscope"><option value="all">All ${pagesOf(doc).length} pages (pictures come in a .zip)</option><option value="one" ${scope==='one'?'selected':''}>Only page ${pg+1}</option></select></label>`:''}<label class="f" style="margin:20px 0 0"><span>Picture size (PNG and JPEG)</span><select id="psize">${Object.entries(SIZES).map(([z,[t]])=>`<option value="${z}" ${z===size?'selected':''}>${t}: ${pixels(z).w} × ${pixels(z).h} pixels</option>`).join('')}</select></label>`:'')+`<button class="opt" data-ex="${k}"><b>${n}</b><span>${s}</span></button>`).join('')}<p class="note" style="margin:14px 0 0">Pictures and Word files are a still copy: music does not play, and hidden notes and scratch cards stay closed.</p>`;
   g.showModal();
+  if($('#pscope'))$('#pscope').onchange=e=>scope=e.target.value;
   $('#psize').onchange=e=>{size=e.target.value;try{localStorage.pictureSize=size}catch{}};
   g.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cl')return g.close();
     const k=b.dataset.ex;$$('.opt',g).forEach(x=>x.disabled=true);$('span',b).textContent='Making your file…';
-    try{const f=await EXPORTS[k][2](),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fname()+'.'+k;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);g.close();toast(k==='html'?'Letter exported. Put the file online to share it as a link.':'Exported. Look in your Downloads folder.')}
+    try{const f=await EXPORTS[k][2](),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fname()+'.'+(f.type==='application/zip'?'zip':k);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);g.close();toast(k==='html'?'Letter exported. Put the file online to share it as a link.':'Exported. Look in your Downloads folder.')}
     catch(err){console.error(err);exporter.fail=err;g.close();toast(k==='png'||k==='jpeg'?'That picture did not work. Try a smaller size, or use Chrome or Edge.':'That export did not work in this browser. Try Chrome or Edge.')}}};
 
 $('#title').oninput=e=>{doc.title=e.target.value;soon()};
@@ -867,8 +913,8 @@ $('#export').onclick=()=>{clearTimeout(ct);commit();document.activeElement?.blur
 $('#zi').onclick=()=>{zoom=Math.min(2.5,zoom*1.2);fit()};$('#zo').onclick=()=>{zoom=Math.max(.4,zoom/1.2);fit()};$('#zf').onclick=()=>{zoom=1;fit()};
 addEventListener('resize',()=>doc&&fit());
 addEventListener('pagehide',()=>{if(doc&&(st||ct)){store()}});
-document.fonts.ready.then(()=>doc&&$$('.item',paper).forEach(e=>{const d=doc.items.find(x=>x.id===e.dataset.id);if(d?.type==='scratch')fill(e,d,false)}));
-window.letterStudio={html,exports:EXPORTS,get doc(){return doc}};
+document.fonts.ready.then(()=>doc&&$$('.item',paper).forEach(e=>{const d=P().items.find(x=>x.id===e.dataset.id);if(d?.type==='scratch')fill(e,d,false)}));
+window.letterStudio={html,exports:EXPORTS,scope:v=>scope=v,get page(){return pg},get doc(){return doc}};
 (async()=>{let last;try{last=await tx('letters','readonly',s=>s.get(localStorage.lastLetter||''))}catch{}load(last||STARTERS['New Year']()).catch(flop)})();
 }
 }
