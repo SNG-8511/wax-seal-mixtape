@@ -5,7 +5,7 @@ Make interactive letters in the browser: drag widgets, photos, stickers and song
 Open `index.html` in Chrome or Edge. There is nothing to install or build.
 
 - **Starter letters** for a partner, a friend or anyone
-- **Songs:** your own audio files, Spotify, Apple Music, YouTube, and a built-in music box
+- **Songs:** your own audio files, Spotify, Apple Music, YouTube, a photo player with your own picture as the cover, and a built-in music box
 - **Widgets:** countdown, days since, open-when envelope, reasons jar, scratch card, photo stack, coupons, yes or no, calendar, two clocks, quiz, love map, photo timeline
 
 Letters are saved only in your own browser. **Export letter** makes a file you can put on any web host to share.

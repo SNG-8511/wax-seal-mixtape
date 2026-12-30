@@ -161,6 +161,25 @@ video{display:block;width:100%;border-radius:12px;background:#000}
 .cal .day{color:#fff;font-weight:600;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23b81f3f' d='M12 22C2 15 0 10 1.500 6 3 2 9 1 12 6c3-5 9-4 10.500 0C24 10 22 15 12 22z'/%3E%3C/svg%3E")}
 .clk{display:grid;grid-template-columns:1fr 1fr;gap:10px}.clk b{display:block;font:600 25px/1.2 Figtree,sans-serif;font-variant-numeric:tabular-nums}.clk small{color:var(--soft);font-size:13px}
 
+/* photo player */
+.pc{text-align:left;color:var(--k)}
+.pc .art{aspect-ratio:1;border-radius:10px;overflow:hidden;margin-bottom:14px;box-shadow:0 6px 18px #0004}
+.pc .art img{width:100%;height:100%;object-fit:cover;display:block}.pc .art .ph{height:100%;border-radius:0}
+.pc .nm{display:flex;align-items:center;gap:10px}.pc .nm div{flex:1;overflow-wrap:anywhere}
+.pc .nm b,.pc .nm strong{display:block;font-size:20px;line-height:1.2;font-weight:600}.pc small{opacity:.8;font-size:14px}
+.pc .nm svg{width:26px;flex:none;fill:currentColor}
+.pc input{width:100%;margin:12px 0 0;accent-color:var(--k)}
+.pc .tm{display:flex;justify-content:space-between;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
+.pc .ctl{justify-content:center;gap:16px;margin-top:4px}
+.w.pc .ctl .go1{background:var(--k);color:var(--c);width:52px;height:52px}.w.pc .ctl .side{color:var(--k)}
+.pc .spe{margin-top:14px;min-height:80px}
+/* tall: the photo fills the card */
+.pc.tall{position:relative;overflow:hidden;min-height:500px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:24px}
+.pc.tall>*{position:relative}
+.pc.tall .art{position:absolute;inset:0;margin:0;border-radius:0;aspect-ratio:auto;box-shadow:none}
+.pc.tall .art .ph{align-content:start;padding-top:110px}
+.pc.tall .art::after{content:"";position:absolute;inset:25% 0 0;background:linear-gradient(#0000,var(--c) 68%)}
+
 /* quiz, map, timeline */
 .qz small,.tl small{color:var(--soft);font-size:13px}
 .ans{display:grid;gap:8px;margin-top:12px}
@@ -262,7 +281,7 @@ const ICON={
  musicbox:'M4 11h16v9H4zM4 11l3-6h13M12 11V8M20 15h2',countdown:'M12 7v6l4 2M12 3a9 9 0 100 18 9 9 0 000-18z',
  together:'M12 20C4 14 3 10 4 7c2-4 7-3 8 1 1-4 6-5 8-1 1 3 0 7-8 13z',note:'M3 6h18v13H3zM3 6l9 7 9-7',
  jar:'M7 3h10v3H7zM7 6c-2 1-3 3-3 5v8a2 2 0 002 2h12a2 2 0 002-2v-8c0-2-1-4-3-5M12 17c-3-2-3-5 0-4 3-1 3 2 0 4z',scratch:'M4 6h16v12H4zM7 14l3-4 2 4 3-4 2 3',
- photos:'M7 7h13v13H7zM4 16V4h12',coupons:'M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 7v10',quiz:'M4 6l2 2 3-4M4 14l2 2 3-4M13 7h7M13 15h7',lovemap:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',timeline:'M12 3v18M12 7h7M12 12H5M12 17h7',question:'M9 9a3 3 0 116 0c0 2-3 2-3 5M12 18h.01',
+ pcard:'M5 3h14v18H5zM8 6h8v7H8zM8 17h8',photos:'M7 7h13v13H7zM4 16V4h12',coupons:'M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 7v10',quiz:'M4 6l2 2 3-4M4 14l2 2 3-4M13 7h7M13 15h7',lovemap:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',timeline:'M12 3v18M12 7h7M12 12H5M12 17h7',question:'M9 9a3 3 0 116 0c0 2-3 2-3 5M12 18h.01',
  calendar:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',clocks:'M8 4a5 5 0 100 10A5 5 0 008 4zM8 7v2l1 1M17 11a5 5 0 11-4 8',
  undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3',redo:'M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
@@ -325,6 +344,23 @@ const chime=(name,done)=>{
   return()=>{clearTimeout(id);c.close()};
 };
 const party=()=>{for(let i=0;i<60;i++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:${Math.random()*100}vw;top:-20px;background:${['#b81f3f','#f3a9b9','#f7c948','#7d9bd1'][i%4]};--x:${Math.random()*160-80}px;animation-delay:${Math.random()*.6}s`;document.body.append(b);setTimeout(()=>b.remove(),3400)}};
+const clock=n=>isFinite(n)?Math.floor(n/60)+':'+pad(Math.floor(n%60)):'0:00';
+const times=(el,a,b)=>{const t=$$('.tm span',el);if(t[1]){t[0].textContent=clock(a);t[1].textContent=clock(b)}};
+const inkOn=c=>{const n=parseInt(col(c).slice(1),16);return (n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>140?'#2d2029':'#ffffff'};
+/* Spotify's own embed controller, loaded only when a letter uses it */
+let spApi;const spotifyApi=()=>spApi??=new Promise((ok,no)=>{window.onSpotifyIframeApiReady=ok;const s=document.createElement('script');s.src='https://open.spotify.com/embed/iframe-api/v1';s.onerror=no;document.head.append(s)});
+const spotifyId=u=>{const x=parse(u),m=x&&x.hostname==='open.spotify.com'&&x.pathname.match(/(track|album|playlist|episode)\/([A-Za-z0-9]+)/);return m?[m[1],m[2]]:null};
+const spotifyRun=(el,id)=>{
+  const w=$('.w',el),bar=$('input',el),go=$('.go1',el);let c=null,len=0,want=false,on=false;
+  const stop=()=>c&&c.pause();
+  go.onclick=()=>{if(!c){want=true;return}if(on)c.pause();else{takeOver(stop);c.resume()}};
+  bar.onchange=()=>{if(c&&len)c.seek(bar.value/100*len/1000)};
+  spotifyApi().then(api=>{if(!el.isConnected)return;const h=document.createElement('div');$('.spe',el).replaceChildren(h);
+    api.createController(h,{uri:`spotify:${id[0]}:${id[1]}`,width:'100%',height:80},k=>{c=k;
+      k.addListener('ready',()=>{if(want){want=false;takeOver(stop);k.play()}});
+      k.addListener('playback_update',e=>{const p=e.data;len=p.duration;const now=!p.isPaused;if(now&&!on)takeOver(stop);on=now;w.classList.toggle('on',on);if(len&&document.activeElement!==bar||on)bar.value=len?p.position/len*100:0;times(el,p.position/1000,len/1000)})})
+  }).catch(()=>{});
+};
 const player=(el,d,live)=>{
   const list=(d.tracks||[]).filter(t=>media[t.m]),box=$('.w',el);if(!list.length||!live)return;
   const a=new Audio(),bar=$('input',el);let n=0;
@@ -332,7 +368,8 @@ const player=(el,d,live)=>{
   const load=i=>{n=(i+list.length)%list.length;a.src=murl(list[n].m);if($('strong',el))$('strong',el).textContent=list[n].title||d.title||'Song';bar.value=0};
   const play=()=>{takeOver(stop);a.play().catch(()=>{})};
   a.onplay=()=>box.classList.add('on');a.onpause=()=>box.classList.remove('on');
-  a.ontimeupdate=()=>{if(a.duration&&isFinite(a.duration))bar.value=a.currentTime/a.duration*100};
+  a.ontimeupdate=()=>{if(a.duration&&isFinite(a.duration)){bar.value=a.currentTime/a.duration*100;times(el,a.currentTime,a.duration)}};
+  a.onloadedmetadata=()=>times(el,0,a.duration);
   a.onended=()=>{if(list.length>1||d.loop){load(n+1);play()}};
   bar.oninput=()=>{if(isFinite(a.duration))a.currentTime=bar.value/100*a.duration};
   $('.go1',el).onclick=()=>a.paused?play():stop();
@@ -365,6 +402,12 @@ video:{group:0,name:'Video',icon:'video',w:280,make:()=>({vid:''}),
 song:{group:1,name:'My songs',icon:'song',w:330,scale:1,make:()=>({title:'Our song',by:'',cover:'',tracks:[],auto:false,loop:false,c:'#ffffff'}),
   html:d=>{const t=d.tracks||[];return `<div class="w rec" style="--c:${col(d.c)}"><div class="disc"><span ${media[d.cover]?`style="background-image:url('${murl(d.cover)}')"`:''}></span></div><div><strong>${esc(t[0]?.title||d.title)}</strong><small>${esc(d.by)}</small>${t.length?`<input type="range" value="0" step=".1" aria-label="Position in song">${ctl(t.length>1)}`:'<div>Add MP3 files in the panel</div>'}</div></div>`},
   run:player,fields:[['tracks','Songs (MP3, M4A, WAV)','tracks'],['title','Title','text'],['by','Artist or small note','text'],['cover','Cover picture','image'],['auto','Play when the letter opens','check'],['loop','Repeat','check'],tint]},
+pcard:{group:1,name:'Photo player',icon:'pcard',w:280,scale:1,make:()=>({look:'card',img:'',title:'Our song',by:'You and me',url:'',tracks:[],auto:false,loop:false,c:'#4a1526'}),
+  html:d=>{const t=d.tracks||[],id=!t.length&&spotifyId(d.url),many=t.length>1;return `<div class="w pc${d.look==='tall'?' tall':''}" style="--c:${col(d.c)};--k:${inkOn(d.c)}"><div class="art">${media[d.img]?`<img src="${murl(d.img)}" alt="${esc(d.title)}">`:'<div class="ph">Choose your photo in the panel</div>'}</div>
+    <div class="nm"><div>${many?`<strong>${esc(t[0].title||d.title)}</strong>`:`<b>${esc(d.title)}</b>`}<small>${esc(d.by)}</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C4 15 2 11 3 7c2-5 7-4 9-1 2-3 7-4 9 1 1 4-1 8-9 14z"/></svg></div>
+    ${t.length||id?`<input type="range" value="0" step=".1" aria-label="Position in song"><div class="tm"><span>0:00</span><span>0:00</span></div>${ctl(many)}`:'<div style="margin-top:12px">Add a song in the panel</div>'}${id?`<div class="spe"><iframe src="https://open.spotify.com/embed/${id[0]}/${id[1]}" height="80" title="Spotify player" allow="autoplay; encrypted-media"></iframe></div>`:''}</div>`},
+  run:(el,d,live)=>{if((d.tracks||[]).length)return player(el,d,live);const id=spotifyId(d.url);if(live&&id)spotifyRun(el,id)},
+  fields:[['look','Shape','select',[['card','Square photo'],['tall','Vertical, full photo']]],['img','Your photo (instead of the album cover)','image'],['title','Song name','text'],['by','Artist, or your own line','text'],['url','Spotify link','text','The song plays through the small Spotify player under your photo. Readers who are not signed in to Spotify may only hear a preview.'],['tracks','Or use your own MP3 (replaces the Spotify link)','tracks'],['auto','Play when the letter opens (MP3 only)','check'],['loop','Repeat (MP3 only)','check'],tint]},
 spotify:{group:1,name:'Spotify',icon:'spotify',w:330,make:()=>({url:''}),
   html:d=>{const s=spot(d.url);return s?`<iframe src="${esc(s.src)}" height="${s.h}" title="Music player" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" loading="lazy"></iframe>`:'<div class="ph">Paste a Spotify or Apple Music link in the panel</div>'},
   fields:[['url','Spotify or Apple Music link','text','Use the full link from Share, Copy link. Songs, albums and playlists all work. On Spotify, readers who are not signed in may only hear a preview.']]},
@@ -520,6 +563,16 @@ const STARTERS={
    it('clocks',34,236,{w:208,r:-2}),it('countdown',256,232,{w:194,r:2,title:'Until we meet again',at:loc(new Date(Date.now()+60*864e5),1),done:'Finally!'}),
    it('song',74,360,{title:'Our road trip song'}),it('lovemap',70,530,{w:340,title:'Places that are ours',pins:[{n:'Where we met',t:'We talked for hours.',x:20,y:68},{n:'Our usual spot',t:'Same table, same order.',x:50,y:40},{n:'Next trip',t:'You pick this time.',x:80,y:62}]}),
    it('text',150,906,{text:'See you soon',font:'Old ink',size:22,w:200,align:'center'})]),
+ 'Music letter':()=>base('A song for you','lilac',790,'#7a2140',[
+   it('text',36,38,{text:'This song is yours',font:'Pen script',size:48,w:400}),it('sticker',384,-14,{s:'bowRed',w:104,r:8}),
+   it('text',36,112,{text:'Write why this song makes you think of them, and where you were when you first heard it.',w:408,size:23}),
+   it('pcard',34,226,{w:250,r:-1}),it('jar',308,236,{w:136,label:'Tap for a lyric of ours',list:'Write a line that reminds you of them.\nAdd another, one per line.'}),
+   it('note',302,470,{w:148,r:3,label:'Open after the song'}),it('sticker',352,592,{s:'heart',w:54,r:10}),
+   it('text',60,722,{text:'Press play, then read it again',font:'Old ink',size:18,w:380,align:'center'})]),
+ 'Vertical song letter':()=>base('Press play','velvet',850,'#7a2140',[
+   it('pcard',75,38,{look:'tall',w:330}),it('sticker',352,-18,{s:'bowPink',w:112,r:10}),
+   it('text',36,656,{text:'Write a few lines to read while the song plays. What does it take you back to?',w:408,size:23,align:'center'}),
+   it('text',90,770,{text:'Play it loud',font:'Old ink',size:20,w:300,align:'center'})],{rule:'plain',c:'#fffaf0'}),
  'Birthday':()=>base("Happy birthday","dots",690,'#d2506f',[
    it('text',36,40,{text:'Happy birthday!',font:'Calligraphy',size:54,w:400,align:'center',color:'#a11834'}),
    it('text',36,130,{text:'Write your birthday wishes here.',w:408,size:24}),it('sticker',-24,-16,{s:'bowPink',w:112,r:-10}),
@@ -527,7 +580,7 @@ const STARTERS={
    it("scratch",32,470,{r:-3,w:184}),it("coupons",228,454,{w:222,title:'Birthday coupons'})],{rule:'plain',c:'#fffaf0'}),
  'Blank':()=>base('New letter','lilac',680,'#a58bd0',[it('text',36,58,{w:408,size:23})])};
 
-const SHELF={'For a partner':['Open when you miss me','Anniversary','Asking you out'],'For a friend':['Best friend','Open when you have a bad day','Friends far apart'],'For anyone':['New Year','Birthday','Blank']};
+const SHELF={'For a partner':['Open when you miss me','Anniversary','Asking you out'],'For a friend':['Best friend','Open when you have a bad day','Friends far apart'],'For anyone':['Music letter','Vertical song letter','New Year','Birthday','Blank']};
 
 document.body.insertAdjacentHTML('afterbegin',`<div id="editor">
 <header id="top"><button class="btn" id="mine">My letters</button><input id="title" aria-label="Letter name"><span id="saved" role="status"></span>
