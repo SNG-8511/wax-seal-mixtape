@@ -68,6 +68,7 @@ dialog{border:0;border-radius:18px;padding:24px;width:min(560px,calc(100vw - 32p
 dialog::backdrop{background:#2d202988}
 dialog h2{margin:0;font-size:22px}
 dialog h3{font-size:15px;margin:22px 0 10px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:13px 16px;margin-top:10px}.opt:hover{background:var(--wash);border-color:#dfb9c2}.opt b{display:block;font-weight:600}.opt span{color:var(--soft);font-size:14px}.opt:disabled{opacity:.6;cursor:default}
 .lrow{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .lrow b{flex:1;font-weight:500;overflow-wrap:anywhere}
 @media(max-width:760px){
@@ -770,15 +771,100 @@ const letters=async()=>{const all=(await tx('letters','readonly',s=>s.getAll()).
       g.close();load({...p.doc,id:uid('l_')})}catch{toast('That file is not a letter backup.')}}
   }};
 
+/* ---------- picture and Word export ---------- */
+const FONT_NAMES={Caveat:'Caveat',Gaegu:'Gaegu','Pen script':'Nanum Pen Script','Old ink':'Homemade Apple',Calligraphy:'Pinyon Script',Typewriter:'Special Elite',Classic:'Cormorant Garamond',Clean:'Figtree'};
+const urlData=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return read(await r.blob())};
+let sheetText;const fontFiles=new Map();
+const fontCss=async()=>{ // only the fonts and alphabets this letter uses
+  sheetText??=await(await fetch($('#fonts').href)).text();
+  const fam=new Set(['Caveat','Figtree',...doc.items.filter(d=>d.type==='text').map(d=>FONT_NAMES[d.font]||'Gaegu')]),chars=[...new Set(paper.textContent+'0123456789')].map(c=>c.codePointAt(0)),out=[];
+  for(const b of sheetText.match(/@font-face\s*{[^}]+}/g)||[]){
+    if(!fam.has(b.match(/font-family:\s*'([^']+)'/)?.[1]))continue;
+    const rg=(b.match(/unicode-range:\s*([^;]+)/)?.[1]||'U+0-10FFFF').split(',').map(x=>{const[a,z]=x.trim().slice(2).split('-');return[parseInt(a.replace(/\?/g,'0'),16),parseInt(z||a.replace(/\?/g,'F'),16)]});
+    if(!chars.some(c=>rg.some(([a,z])=>c>=a&&c<=z)))continue;
+    const u=b.match(/url\(([^)]+)\)/)[1];if(!fontFiles.has(u))fontFiles.set(u,await urlData(u));
+    out.push(b.replace(u,fontFiles.get(u)));
+  }
+  return out.join('\n')};
+const still=el=>{ // a clean copy of an item, with nothing that a picture cannot show
+  const c=el.cloneNode(true),from=$$('canvas',el);
+  $$('canvas',c).forEach((x,i)=>{const m=new Image();m.src=from[i].toDataURL();m.style.cssText='position:absolute;inset:0;width:100%;height:100%';x.replaceWith(m)});
+  $$('.h,.spe',c).forEach(x=>x.remove());c.classList.remove('sel','typing');
+  const d=doc.items.find(x=>x.id===el.dataset.id);
+  $$('iframe,.yt,video',c).forEach(x=>{const b=document.createElement('div');b.className='ph';const u=parse(d.url);const t=document.createElement('b');t.style.cssText='font:600 24px Caveat,cursive;color:#2d2029';t.textContent=u?(d.type==='youtube'?'Watch this':'Listen to this'):'A video for you';b.textContent=u?`${u.hostname}${u.pathname}${u.searchParams.has('v')?'?v='+u.searchParams.get('v'):''}`:'Open the letter to watch it';b.prepend(t);b.style.cssText='overflow-wrap:anywhere;align-content:center;border-radius:12px;font-size:13px';x.replaceWith(b)});
+  return c};
+let shotCss;
+const shoot=async(root,w,h,k)=>{ // HTML to canvas, through an SVG image
+  const box=document.createElement('div');box.style.cssText=`position:relative;width:${w}px;height:${h}px;overflow:hidden;font:15px/1.45 Figtree,sans-serif;color:#2d2029`;
+  const st=document.createElement('style');st.textContent=shotCss;box.append(st,root);
+  let x=new XMLSerializer().serializeToString(box).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'');
+  for(const[id,u]of blobs)if(x.includes(u))x=x.split(u).join(media[id]);
+  const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w*k}" height="${h*k}" viewBox="0 0 ${w} ${h}"><foreignObject width="${w}" height="${h}">${x}</foreignObject></svg>`);
+  await i.decode();await new Promise(r=>setTimeout(r,120));
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c};
+const ready=async()=>{let f='';try{f=await fontCss()}catch{toast('The handwriting fonts could not load, so this export uses plain ones.')}
+  shotCss=$('#css').textContent+f+'*{animation:none!important;transition:none!important}'};
+const blobOf=(c,type,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),type,q));
+const picture=async type=>{
+  await ready();const m=44,w=480+m*2,h=+doc.paper.h+m*2,r=document.createElement('div');
+  r.innerHTML=`<div class="bg"></div>${PAPER}`;$('.bg',r).style.background=bgCss(doc.bg);
+  const p=$('.paper',r);sheet(p,doc.paper);p.style.left=p.style.top=m+'px';$$('.item',paper).forEach(e=>p.append(still(e)));
+  return blobOf(await shoot(r,w,h,Math.min(3,Math.sqrt(16e6/(w*h)))),type,.92)};
+
+/* a .docx is a zip of XML; the files are stored without compression */
+const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0});
+const zip=files=>{const enc=new TextEncoder(),parts=[],dir=[];let at=0;
+  for(const[name,data]of files){const n=enc.encode(name),b=typeof data==='string'?enc.encode(data):data;let c=~0;for(const x of b)c=crcT[(c^x)&255]^c>>>8;c=~c>>>0;
+    const head=(sig,extra)=>{const v=new DataView(new ArrayBuffer(sig===0x04034b50?30:46));let o=0;const p2=x=>{v.setUint16(o,x,true);o+=2},p4=x=>{v.setUint32(o,x,true);o+=4};p4(sig);if(extra)p2(20);p2(20);p2(0x800);p2(0);p2(0);p2(0x5c21);p4(c);p4(b.length);p4(b.length);p2(n.length);p2(0);if(extra){p2(0);p2(0);p2(0);p4(0);p4(at)}return new Uint8Array(v.buffer)};
+    dir.push(head(0x02014b50,1),n);const l=head(0x04034b50);parts.push(l,n,b);at+=l.length+n.length+b.length}
+  const size=dir.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,at,true);
+  return[...parts,...dir,new Uint8Array(e.buffer)]};
+const WORD_FONT={Calligraphy:'Monotype Corsiva',Typewriter:'Courier New',Classic:'Georgia',Clean:'Segoe UI'};
+const word=async()=>{
+  await ready();const m=30,W=480+m*2,H=+doc.paper.h+m*2,inch=Math.min(8/W,21.9/H),emu=n=>Math.round(n*inch*914400),x=s=>esc(String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,''));
+  const files=[],rels=[],runs=[];let id=1;
+  const png=async c=>new Uint8Array(await(await blobOf(c,'image/png')).arrayBuffer());
+  const anchor=(l,t,w,h,behind,name,link,inner)=>`<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${id}" behindDoc="${behind}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${emu(l)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>${emu(t)}</wp:posOffset></wp:positionV><wp:extent cx="${emu(w)}" cy="${emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="${x(name)} ${id}" descr="${x(name)}">${link||''}</wp:docPr><wp:cNvGraphicFramePr/><a:graphic>${inner}</a:graphic></wp:anchor>`;
+  const pic=async(c,l,t,w,h,behind,name,url)=>{const n=files.length+1;files.push([`word/media/p${n}.png`,await png(c)]);rels.push(`<Relationship Id="p${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/p${n}.png"/>`);
+    let link='';if(url){rels.push(`<Relationship Id="u${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${x(url.href)}" TargetMode="External"/>`);link=`<a:hlinkClick r:id="u${n}"/>`}
+    runs.push(`<w:r><w:drawing>${anchor(l,t,w,h,behind,name,link,`<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${x(name)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="p${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData>`)}</w:drawing></w:r>`);id++};
+  const back=document.createElement('div'),pc=col(doc.paper.c);back.style.cssText=`position:absolute;inset:0;background:${(RULE[doc.paper.rule]||'none')==='none'?'':RULE[doc.paper.rule]+','}${pc}`;
+  await pic(await shoot(back,W,H,2),0,0,W,H,1,'Paper');
+  for(const d of doc.items){const e=node(d.id),h=e.offsetHeight,r=(+d.r||0)*Math.PI/180;
+    if(d.type==='text'){const pt=(+d.size||22)*inch*72,sz=Math.round(pt*2*.94),line=Math.round(pt*1.3*20),font=WORD_FONT[d.font]||'Ink Free',al=['center','right'].includes(d.align)?d.align:'left';
+      const ps=String(d.text).split('\n').map(t=>`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${line}" w:lineRule="exact"/><w:jc w:val="${al}"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}"/><w:color w:val="${col(d.color,'#2d2029').slice(1)}"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r></w:p>`).join('');
+      runs.push(`<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing>${anchor(m+d.x,m+d.y,d.w,h,0,'Text','',`<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm rot="${Math.round((+d.r||0)*60000)}"><a:off x="0" y="0"/><a:ext cx="${emu(d.w)}" cy="${emu(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr><wps:txbx><w:txbxContent>${ps}</w:txbxContent></wps:txbx><wps:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"><a:spAutoFit/></wps:bodyPr></wps:wsp></a:graphicData>`)}</w:drawing></mc:Choice></mc:AlternateContent></w:r>`);id++;continue}
+    const g=16,bw=Math.ceil(Math.abs(d.w*Math.cos(r))+Math.abs(h*Math.sin(r))+g*2),bh=Math.ceil(Math.abs(d.w*Math.sin(r))+Math.abs(h*Math.cos(r))+g*2),c=still(e);c.style.left=(bw-d.w)/2+'px';c.style.top=(bh-h)/2+'px';
+    await pic(await shoot(c,bw,bh,2.5),m+d.x-(bw-d.w)/2,m+d.y-(bh-h)/2,bw,bh,0,WIDGETS[d.type].name,parse(d.url))}
+  const tw=n=>Math.round(n*inch*1440),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',O='http://schemas.openxmlformats.org/';
+  return new Blob(zip([
+    ['[Content_Types].xml',`${X}<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`],
+    ['_rels/.rels',`${X}<Relationships xmlns="${O}package/2006/relationships"><Relationship Id="r1" Type="${O}officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ['word/_rels/document.xml.rels',`${X}<Relationships xmlns="${O}package/2006/relationships">${rels.join('')}</Relationships>`],
+    ['word/document.xml',`${X}<w:document xmlns:w="${O}wordprocessingml/2006/main" xmlns:r="${O}officeDocument/2006/relationships" xmlns:wp="${O}drawingml/2006/wordprocessingDrawing" xmlns:a="${O}drawingml/2006/main" xmlns:pic="${O}drawingml/2006/picture" xmlns:mc="${O}markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><w:body><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>${runs.join('')}</w:p><w:sectPr><w:pgSz w:w="${tw(W)}" w:h="${tw(H)}"/><w:pgMar w:top="360" w:right="360" w:bottom="360" w:left="360" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`],
+    ...files]),{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})};
+const EXPORTS={
+  html:['Interactive letter (.html)','Everything works: songs, widgets and the envelope',async()=>new Blob([html()],{type:'text/html'})],
+  png:['Picture (.png)','Best quality, for printing or posting',()=>picture('image/png')],
+  jpeg:['Picture (.jpeg)','Smaller file, easy to send in a chat',()=>picture('image/jpeg')],
+  docx:['Word document (.docx)','You can still edit the text; widgets become pictures',word]};
+const exporter=()=>{const g=$('#dlg');
+  g.innerHTML=`<div class="head"><h2 style="font-size:22px!important">Export letter</h2><button class="btn" id="cl">Close</button></div>${Object.entries(EXPORTS).map(([k,[n,s]])=>`<button class="opt" data-ex="${k}"><b>${n}</b><span>${s}</span></button>`).join('')}<p class="note" style="margin:14px 0 0">Pictures and Word files are a still copy: music does not play, and hidden notes and scratch cards stay closed.</p>`;
+  g.showModal();
+  g.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cl')return g.close();
+    const k=b.dataset.ex;$$('.opt',g).forEach(x=>x.disabled=true);$('span',b).textContent='Making your file…';
+    try{const f=await EXPORTS[k][2](),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fname()+'.'+k;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);g.close();toast(k==='html'?'Letter exported. Put the file online to share it as a link.':'Exported. Look in your Downloads folder.')}
+    catch(err){console.error(err);exporter.fail=err;g.close();toast('That export did not work in this browser. Try Chrome or Edge.')}}};
+
 $('#title').oninput=e=>{doc.title=e.target.value;soon()};
 $('#undo').onclick=()=>jump(-1);$('#redo').onclick=()=>jump(1);$('#mine').onclick=letters;
 $('#preview').onclick=()=>{clearTimeout(ct);commit();$('#editor').inert=true;openLetter(doc,()=>{$('#editor').inert=false;$('#preview').focus()})};
-$('#export').onclick=()=>{clearTimeout(ct);commit();down(fname()+'.html',html(),'text/html');toast('Letter exported. Put the file online to share it as a link.')};
+$('#export').onclick=()=>{clearTimeout(ct);commit();document.activeElement?.blur?.();exporter()};
 $('#zi').onclick=()=>{zoom=Math.min(2.5,zoom*1.2);fit()};$('#zo').onclick=()=>{zoom=Math.max(.4,zoom/1.2);fit()};$('#zf').onclick=()=>{zoom=1;fit()};
 addEventListener('resize',()=>doc&&fit());
 addEventListener('pagehide',()=>{if(doc&&(st||ct)){store()}});
 document.fonts.ready.then(()=>doc&&$$('.item',paper).forEach(e=>{const d=doc.items.find(x=>x.id===e.dataset.id);if(d?.type==='scratch')fill(e,d,false)}));
-window.letterStudio={html,get doc(){return doc}};
+window.letterStudio={html,exports:EXPORTS,get doc(){return doc}};
 (async()=>{let last;try{last=await tx('letters','readonly',s=>s.get(localStorage.lastLetter||''))}catch{}load(last||STARTERS['New Year']()).catch(flop)})();
 }
 }

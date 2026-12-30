@@ -8,6 +8,6 @@ Open `index.html` in Chrome or Edge. There is nothing to install or build.
 - **Songs:** your own audio files, Spotify, Apple Music, YouTube, a photo player with your own picture as the cover (with or without music), and a built-in music box
 - **Widgets:** countdown, days since, open-when envelope, reasons jar, scratch card, photo stack, coupons, yes or no, calendar, two clocks, quiz, love map, photo timeline
 
-Letters are saved only in your own browser. **Export letter** makes a file you can put on any web host to share.
+Letters are saved only in your own browser. **Export letter** makes an interactive `.html` file you can put on any web host, or a still copy as `.png`, `.jpeg` or `.docx`.
 
 To add a widget, copy an entry in `WIDGETS` in `index.html`; the options are described at the top of the script.
