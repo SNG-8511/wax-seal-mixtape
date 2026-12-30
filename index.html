@@ -805,11 +805,14 @@ const shoot=async(root,w,h,k)=>{ // HTML to canvas, through an SVG image
 const ready=async()=>{let f='';try{f=await fontCss()}catch{toast('The handwriting fonts could not load, so this export uses plain ones.')}
   shotCss=$('#css').textContent+f+'*{animation:none!important;transition:none!important}'};
 const blobOf=(c,type,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),type,q));
+const SIZES={small:['Small, for chats',1080],medium:['Medium, for sharing',1700],large:['Large, for posting',2400],xl:['Extra large, for printing',3600]};
+let size='medium';try{if(Object.hasOwn(SIZES,localStorage.pictureSize))size=localStorage.pictureSize}catch{}
+const EDGE=44,pixels=k=>{const w=480+EDGE*2,h=+doc.paper.h+EDGE*2,z=Math.min(SIZES[k][1]/w,16000/h,Math.sqrt(8e7/(w*h)));return{z,w:Math.round(w*z),h:Math.round(h*z)}}; // stays inside what browsers can draw
 const picture=async type=>{
-  await ready();const m=44,w=480+m*2,h=+doc.paper.h+m*2,r=document.createElement('div');
+  await ready();const m=EDGE,w=480+m*2,h=+doc.paper.h+m*2,r=document.createElement('div');
   r.innerHTML=`<div class="bg"></div>${PAPER}`;$('.bg',r).style.background=bgCss(doc.bg);
   const p=$('.paper',r);sheet(p,doc.paper);p.style.left=p.style.top=m+'px';$$('.item',paper).forEach(e=>p.append(still(e)));
-  return blobOf(await shoot(r,w,h,Math.min(3,Math.sqrt(16e6/(w*h)))),type,.92)};
+  return blobOf(await shoot(r,w,h,pixels(size).z),type,.92)};
 
 /* a .docx is a zip of XML; the files are stored without compression */
 const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0});
@@ -845,16 +848,17 @@ const word=async()=>{
     ...files]),{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})};
 const EXPORTS={
   html:['Interactive letter (.html)','Everything works: songs, widgets and the envelope',async()=>new Blob([html()],{type:'text/html'})],
-  png:['Picture (.png)','Best quality, for printing or posting',()=>picture('image/png')],
+  png:['Picture (.png)','Sharpest, best for printing',()=>picture('image/png')],
   jpeg:['Picture (.jpeg)','Smaller file, easy to send in a chat',()=>picture('image/jpeg')],
   docx:['Word document (.docx)','You can still edit the text; widgets become pictures',word]};
 const exporter=()=>{const g=$('#dlg');
-  g.innerHTML=`<div class="head"><h2 style="font-size:22px!important">Export letter</h2><button class="btn" id="cl">Close</button></div>${Object.entries(EXPORTS).map(([k,[n,s]])=>`<button class="opt" data-ex="${k}"><b>${n}</b><span>${s}</span></button>`).join('')}<p class="note" style="margin:14px 0 0">Pictures and Word files are a still copy: music does not play, and hidden notes and scratch cards stay closed.</p>`;
+  g.innerHTML=`<div class="head"><h2 style="font-size:22px!important">Export letter</h2><button class="btn" id="cl">Close</button></div>${Object.entries(EXPORTS).map(([k,[n,s]])=>(k==='png'?`<label class="f" style="margin:20px 0 0"><span>Picture size (PNG and JPEG)</span><select id="psize">${Object.entries(SIZES).map(([z,[t]])=>`<option value="${z}" ${z===size?'selected':''}>${t}: ${pixels(z).w} × ${pixels(z).h} pixels</option>`).join('')}</select></label>`:'')+`<button class="opt" data-ex="${k}"><b>${n}</b><span>${s}</span></button>`).join('')}<p class="note" style="margin:14px 0 0">Pictures and Word files are a still copy: music does not play, and hidden notes and scratch cards stay closed.</p>`;
   g.showModal();
+  $('#psize').onchange=e=>{size=e.target.value;try{localStorage.pictureSize=size}catch{}};
   g.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cl')return g.close();
     const k=b.dataset.ex;$$('.opt',g).forEach(x=>x.disabled=true);$('span',b).textContent='Making your file…';
     try{const f=await EXPORTS[k][2](),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fname()+'.'+k;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);g.close();toast(k==='html'?'Letter exported. Put the file online to share it as a link.':'Exported. Look in your Downloads folder.')}
-    catch(err){console.error(err);exporter.fail=err;g.close();toast('That export did not work in this browser. Try Chrome or Edge.')}}};
+    catch(err){console.error(err);exporter.fail=err;g.close();toast(k==='png'||k==='jpeg'?'That picture did not work. Try a smaller size, or use Chrome or Edge.':'That export did not work in this browser. Try Chrome or Edge.')}}};
 
 $('#title').oninput=e=>{doc.title=e.target.value;soon()};
 $('#undo').onclick=()=>jump(-1);$('#redo').onclick=()=>jump(1);$('#mine').onclick=letters;
