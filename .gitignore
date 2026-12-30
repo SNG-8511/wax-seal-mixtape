@@ -3,4 +3,6 @@
 # Exported letters and backups are private
 *.html
 !/index.html
+!/terms.html
+!/privacy.html
 *.letter.json
