@@ -65,6 +65,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 #zoom .btn{border:0}
 #pages{position:absolute;left:16px;bottom:16px;max-width:calc(100% - 210px);display:flex;gap:4px;overflow-x:auto;background:#fff;border-radius:14px;padding:4px;box-shadow:0 4px 18px #0003}
 #pages .btn{border:0;flex:none;min-width:40px}#pages [aria-pressed=true]{background:var(--ink);color:#fff}
+#stage.dropping::after{content:"Drop your photos on the letter";position:absolute;inset:10px;z-index:8;border:3px dashed var(--red);border-radius:16px;pointer-events:none;display:grid;justify-items:center;align-content:start;padding-top:14px;font-weight:600;color:var(--red);background:#ffffff40}
+.edit .item.into{outline:3px solid var(--red)}.rowbox.into{border-color:var(--red);background:var(--wash)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;max-width:min(90vw,460px);z-index:90}
 dialog{border:0;border-radius:18px;padding:24px;width:min(560px,calc(100vw - 32px));max-height:84vh;color:var(--ink);box-shadow:0 20px 80px #0006}
 dialog::backdrop{background:#2d202988}
@@ -710,8 +712,19 @@ const read=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.r
 const shrink=async f=>{if(f.type==='image/gif'||f.type==='image/svg+xml')return read(f);
   const u=URL.createObjectURL(f),i=new Image();i.src=u;try{await i.decode()}catch{URL.revokeObjectURL(u);throw 0}
   const k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=i.naturalWidth*k;c.height=i.naturalHeight*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);return c.toDataURL(f.type==='image/jpeg'?'image/jpeg':'image/webp',.86)};
-const pics=async multi=>{const out=[];for(const f of await choose('image/*',multi)){try{out.push(await addMedia(await shrink(f)))}catch{toast(`Could not read ${f.name}. Try a JPG or PNG.`)}}return out};
+const pics=async multi=>loadPics(await choose('image/*',multi));
+const loadPics=async files=>{const out=[];for(const f of files){try{out.push(await addMedia(await shrink(f)))}catch{toast(`Could not read ${f.name}. Try a JPG or PNG.`)}}return out};
 const big=f=>{if(f.size>25e6)toast(`${f.name} is ${Math.round(f.size/1e6)} MB, so the exported letter will be slow to load.`)};
+
+/* timeline months */
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthOf=t=>{const m=String(t||'').trim().match(/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)([a-z]*)\.?(?:\s+(\d{4}))?$/i);if(!m)return null;const i=MONTHS.findIndex(x=>x.slice(0,3).toLowerCase()===m[1].toLowerCase());
+  return MONTHS[i].toLowerCase().startsWith((m[1]+m[2]).toLowerCase())||/^sept$/i.test(m[1]+m[2])?{i,y:m[3]?+m[3]:0,short:!m[2]&&i!==4}:null};
+const monthName=({i,y,short})=>(short?MONTHS[i].slice(0,3):MONTHS[i])+(y?' '+y:'');
+const nextMonth=ms=>{const l=ms.map(r=>monthOf(r.d)).filter(Boolean).pop();return monthName(l?{...l,i:(l.i+1)%12,y:l.y&&l.y+(l.i===11?1:0)}:{i:0})};
+const wholeYear=ms=>{const first=ms.map(r=>monthOf(r.d)).find(Boolean)||{};
+  for(let i=0;i<12;i++){const same=m=>m&&m.y===(first.y||0);if(ms.some(r=>{const m=monthOf(r.d);return same(m)&&m.i===i}))continue;
+    let at=0;ms.forEach((r,j)=>{const m=monthOf(r.d);if(same(m)&&m.i<i)at=j+1});ms.splice(at,0,{m:'',d:monthName({i,y:first.y,short:first.short}),t:''})}};
 
 /* side panel */
 const zones=()=>{try{return Intl.supportedValuesOf('timeZone')}catch{return['Asia/Kolkata','Europe/London','America/New_York','America/Los_Angeles','Asia/Dubai','Asia/Singapore','Australia/Sydney']}};
@@ -722,7 +735,7 @@ const field=(o,[k,l,t,x])=>{const id='f-'+k,v=o[k];
   if(t==='range')return`<label class="f"><span>${l}</span><input type="range" min="${x[0]}" max="${x[1]}" id="${id}" data-k="${k}" value="${+v}"></label>`;
   if(t==='image'||t==='video')return`<div class="f"><span>${l}</span><div class="row"><button class="btn" data-up="${k}" data-t="${t}">${v?'Replace':'Choose file'}</button>${v?`<button class="btn" data-clear="${k}">Remove</button>`:''}</div></div>`;
   if(t==='images')return`<div class="f"><span>${l}</span>${v.map((m,i)=>`<div class="mrow"><img src="${murl(m)}" alt=""><input data-cap="${i}" value="${esc(o.caps?.[i])}" placeholder="Caption" aria-label="Caption for photo ${i+1}"><button class="btn" data-rm="${i}" data-in="${k}">Remove</button></div>`).join('')}<button class="btn" data-up="${k}" data-t="images">Add photos</button></div>`;
-  if(t==='rows')return`<div class="f"><span>${l}</span>${v.map((r,i)=>`<div class="rowbox"><div class="head"><b>${x.one} ${i+1}</b><span class="row" style="margin:0"><button class="btn" data-rise="${i}" data-in="${k}" ${i?'':'disabled'} aria-label="Move ${x.one.toLowerCase()} ${i+1} up">Up</button><button class="btn" data-rm="${i}" data-in="${k}">Remove</button></span></div>${x.subs.map(([s,sl,st,sx])=>{const at=`data-ri="${i}" data-in="${k}" data-sub="${s}"`;
+  if(t==='rows')return`<div class="f"><span>${l}</span>${o.type==='timeline'?'<div class="row"><button class="btn" data-month="next">Add next month</button><button class="btn" data-month="year">Fill in all 12 months</button></div>':''}${v.map((r,i)=>`<div class="rowbox" data-row="${i}"><div class="head"><b>${x.one} ${i+1}</b><span class="row" style="margin:0"><button class="btn" data-rise="${i}" data-in="${k}" ${i?'':'disabled'} aria-label="Move ${x.one.toLowerCase()} ${i+1} up">Up</button><button class="btn" data-rm="${i}" data-in="${k}">Remove</button></span></div>${x.subs.map(([s,sl,st,sx])=>{const at=`data-ri="${i}" data-in="${k}" data-sub="${s}"`;
     return st==='image'?`<div class="row" style="margin-bottom:10px">${media[r[s]]?`<img src="${murl(r[s])}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:''}<button class="btn" data-rowup ${at}>${r[s]?'Replace photo':'Choose photo'}</button></div>`
     :`<label class="f"><span>${sl}</span><input type="${st}" ${st==='range'?`min="${sx[0]}" max="${sx[1]}"`:''} ${at} value="${esc(r[s])}"></label>`}).join('')}</div>`).join('')}<button class="btn" data-addrow="${k}">Add ${x.one.toLowerCase()}</button></div>`;
   if(t==='tracks'||t==='record')return`<div class="f"><span>${l}</span>${v.map((m,i)=>`<div class="mrow"><input data-tr="${i}" value="${esc(m.title)}" aria-label="Name ${i+1}"><button class="btn" data-rm="${i}" data-in="${k}">Remove</button></div>`).join('')}<div class="row">${t==='record'?'<button class="btn main" id="rec">Record</button>':''}<button class="btn" data-up="${k}" data-t="${t}">${t==='record'?'Upload audio':'Add songs'}</button></div></div>`;
@@ -734,7 +747,7 @@ const side=()=>{
     panel.innerHTML=`<div class="head"><h2>${W.name}</h2><button class="btn" id="done">Done</button></div>${W.fields.map(f=>field(d,f)).join('')}<label class="f"><span>Tilt</span><input type="range" min="-180" max="180" data-k="r" id="f-r" value="${+d.r||0}"></label>${pagesOf(doc).length>1?`<label class="f"><span>Page</span><select id="topage">${pagesOf(doc).map((_,i)=>`<option value="${i}" ${i===pg?'selected':''}>Page ${i+1}</option>`).join('')}</select></label>`:''}<div class="row"><button class="btn" id="front">To front</button><button class="btn" id="behind">To back</button><button class="btn" id="dup">Duplicate</button><button class="btn" id="del">Delete</button></div>`;
     if($('#topage'))$('#topage').onchange=e=>{const to=+e.target.value,id=sel;reshape(a=>{a[pg].items=a[pg].items.filter(x=>x!==d);a[to].items.push(d)},to);pick(id);grow(d);commit()};$('#done').onclick=()=>pick(null);$('#front').onclick=()=>layer(1);$('#behind').onclick=()=>layer(-1);$('#dup').onclick=dupe;$('#del').onclick=drop;return}
   const p=P().paper;
-  panel.innerHTML=`<h2>Elements</h2><div class="tiles">${tiles(0)}</div><h2>Songs</h2><div class="tiles">${tiles(1)}</div><h2>Widgets</h2><div class="tiles">${tiles(2)}</div>
+  panel.innerHTML=`<h2>Elements</h2><div class="tiles">${tiles(0)}</div><p class="note" style="margin:10px 0 0">You can also drag photos from your computer onto the letter.</p><h2>Songs</h2><div class="tiles">${tiles(1)}</div><h2>Widgets</h2><div class="tiles">${tiles(2)}</div>
   <h2>Stickers</h2><div class="tiles">${Object.keys(STICKERS).map(k=>`<button class="stk" data-stk="${k}" aria-label="Add ${k} sticker">${STICKERS[k]}</button>`).join('')}</div>
   <h2>Background</h2><div class="sw">${Object.keys(BG).map(k=>`<button data-bg="${k}" aria-label="${BG[k][0]}" title="${BG[k][0]}" aria-pressed="${!doc.bg.img&&doc.bg.id===k}"></button>`).join('')}<button id="bgup" class="btn" aria-label="Use your own background" title="Use your own picture" aria-pressed="${!!doc.bg.img}">+</button></div>
   <h2>${pagesOf(doc).length>1?`Page ${pg+1} of ${pagesOf(doc).length}`:'Pages'}</h2><div class="row"><button class="btn" data-page="new">Add page</button><button class="btn" data-page="copy">Duplicate</button>${pagesOf(doc).length>1?`<button class="btn" data-page="up" ${pg?'':'disabled'}>Move earlier</button><button class="btn" data-page="down" ${pg<pagesOf(doc).length-1?'':'disabled'}>Move later</button><button class="btn" data-page="kill">Delete page</button>`:''}</div>
@@ -767,6 +780,7 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('button');if(!
   if(b.id==='bgup'){const[m]=await pics();if(m){doc.bg={id:doc.bg.id,img:m};look();if(!sel)side();commit()}return}
   if(b.id==='rec')return record(b);
   const d=cur();if(!d)return;const again=()=>{const now=everything().find(x=>x.id===d.id);if(!now)return;if(node(now.id)){fill(node(now.id),now,false);grow(now)}if(sel===now.id){const y=panel.scrollTop;side();panel.scrollTop=y}commit()};
+  if(s.month){s.month==='next'?d.ms.push({m:'',d:nextMonth(d.ms),t:''}):wholeYear(d.ms);again();if(s.month==='next')$$('.rowbox',panel).pop()?.scrollIntoView({block:'nearest'});return}
   if(s.addrow){d[s.addrow].push({...WIDGETS[d.type].fields.find(f=>f[0]===s.addrow)[3].blank});return again()}
   if(s.rise){const a=d[s.in],i=+s.rise;a.splice(i-1,0,a.splice(i,1)[0]);return again()}
   if('rowup' in s){const r=d[s.in][s.ri],[m]=await pics();if(m){r[s.sub]=m;again()}return}
@@ -779,6 +793,29 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('button');if(!
     else{const fs=await choose('audio/*,.mp3,.m4a,.wav,.ogg',s.t==='tracks');for(const f of fs){big(f);const t={m:await addMedia(await read(f)),title:f.name.replace(/\.[^.]+$/,'')};if(s.t==='record')d[k]=[t];else d[k].push(t)}}
     again()}
 });
+
+/* drop photos from the computer onto the letter, an item, or a row in the panel */
+const HOLDS_ONE=['image','pcard','still','lovemap'];
+const aim=e=>{const row=e.target.closest?.('.rowbox'),el=e.target.closest?.('#stage .item'),d=el?P().items.find(x=>x.id===el.dataset.id):e.target.closest?.('#panel')?cur():null;
+  if(!d||![...HOLDS_ONE,'photos','timeline'].includes(d.type))return{};let i=-1;
+  if(d.type==='timeline')i=row?+row.dataset.row:el?$$('.tl>div',el).findIndex(r=>{const b=r.getBoundingClientRect();return e.clientY>=b.top&&e.clientY<=b.bottom}):-1;
+  return{id:d.id,i,mark:row&&i>=0?row:node(d.id)}};
+let dropTimer;const unmark=()=>{$('#stage').classList.remove('dropping');$$('.into').forEach(x=>x.classList.remove('into'))};
+addEventListener('dragover',e=>{if(![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();const busy=$('.view')||$('#dlg').open;e.dataTransfer.dropEffect=busy?'none':'copy';if(busy)return;
+  unmark();$('#stage').classList.add('dropping');aim(e).mark?.classList.add('into');clearTimeout(dropTimer);dropTimer=setTimeout(unmark,400)});
+addEventListener('drop',async e=>{if(![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();clearTimeout(dropTimer);unmark();if($('.view')||$('#dlg').open)return;
+  const files=[...e.dataTransfer.files],imgs=files.filter(f=>f.type.startsWith('image/')),{id,i}=aim(e),on=e.target.closest?.('#stage'),b=paper.getBoundingClientRect(),x=(e.clientX-b.left)/S,y=(e.clientY-b.top)/S,page=pg;
+  if(!imgs.length)return toast('Only photos can be dropped here. Try a JPG or PNG.');
+  if(imgs.length<files.length)toast('Some files were not photos, so they were left out.');
+  const got=await loadPics(imgs);if(!got.length)return;clearTimeout(ct);commit();if(pg!==page&&page<pagesOf(doc).length)turn(page);
+  const d=id&&P().items.find(q=>q.id===id);
+  if(d){
+    if(d.type==='photos')d.imgs.push(...got.splice(0));
+    else if(d.type==='timeline'){if(i>=0&&d.ms[i])d.ms[i].m=got.shift();while(got.length){const r=d.ms.find(q=>!q.m);if(r)r.m=got.shift();else d.ms.push({m:got.shift(),d:nextMonth(d.ms),t:''})}}
+    else d.img=got.shift();
+    fill(node(d.id),d,false);await Promise.all($$('img',node(d.id)).map(q=>q.decode().catch(()=>{})));if(node(d.id))grow(d);sel=d.id;mark();side()}
+  got.forEach((m,n)=>{const[sx,sy]=spotFor(190),w=190;P().items.push(it('image',Math.round(Math.max(20-w,Math.min(460,on?x-w/2:sx))+n*24),Math.round(Math.max(0,on?y-w/2:sy)+n*24),{img:m,w}));const o=P().items.at(-1);add(o);grow(o);sel=o.id});
+  mark();side();commit()});
 
 /* letters: open, duplicate, delete, back up */
 const load=async d=>{if(st)await store();const need=refs(d);for(const id of need)if(!media[id]){const v=await tx('media','readonly',s=>s.get(id)).catch(()=>0);if(v)media[id]=v}
@@ -914,7 +951,7 @@ $('#zi').onclick=()=>{zoom=Math.min(2.5,zoom*1.2);fit()};$('#zo').onclick=()=>{z
 addEventListener('resize',()=>doc&&fit());
 addEventListener('pagehide',()=>{if(doc&&(st||ct)){store()}});
 document.fonts.ready.then(()=>doc&&$$('.item',paper).forEach(e=>{const d=P().items.find(x=>x.id===e.dataset.id);if(d?.type==='scratch')fill(e,d,false)}));
-window.letterStudio={html,exports:EXPORTS,scope:v=>scope=v,get page(){return pg},get doc(){return doc}};
+window.letterStudio={nextMonth,wholeYear,html,exports:EXPORTS,scope:v=>scope=v,get page(){return pg},get doc(){return doc}};
 (async()=>{let last;try{last=await tx('letters','readonly',s=>s.get(localStorage.lastLetter||''))}catch{}load(last||STARTERS['New Year']()).catch(flop)})();
 }
 }
