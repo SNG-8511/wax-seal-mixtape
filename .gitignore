@@ -1,0 +1,6 @@
+.claude/
+*.zip
+# Exported letters and backups are private
+*.html
+!/index.html
+*.letter.json
