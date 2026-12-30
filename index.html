@@ -108,7 +108,7 @@ dialog h3{font-size:15px;margin:22px 0 10px}
 .pic.polaroid{background:#fff;padding:12px 12px 14px;box-shadow:0 4px 14px #0003}
 .pic.polaroid img{aspect-ratio:1;object-fit:cover}
 .pic p{margin:8px 0 0;text-align:center;font:22px/1.1 Caveat,cursive;min-height:24px;color:var(--ink)}
-.pic.card{border-radius:14px;overflow:hidden;border:7px solid #fff;box-shadow:0 4px 14px #0003}
+.pic.card{background:#fff;border-radius:14px;overflow:hidden;border:7px solid #fff;box-shadow:0 4px 14px #0003}
 .pic.card img{aspect-ratio:5/7;object-fit:cover;border-radius:8px}
 .pic.circle img{aspect-ratio:1;object-fit:cover;border-radius:50%;border:6px solid #fff}
 .pic.tape::before{content:"";position:absolute;z-index:1;top:-13px;left:50%;width:96px;height:27px;margin-left:-48px;background:#f0a9b7d9;transform:rotate(-3deg)}
@@ -151,6 +151,7 @@ video{display:block;width:100%;border-radius:12px;background:#000}
 .stack img{width:100%;aspect-ratio:1;object-fit:cover;border:9px solid #fff;border-bottom-width:34px;box-shadow:0 3px 12px #0004;display:block}
 .stack::before{content:"";position:absolute;inset:8px 14px 16px 8px;background:#fff;transform:rotate(5deg);box-shadow:0 3px 10px #0003}
 .stack img{position:relative}
+.stack span{position:absolute;left:20px;right:26px;bottom:17px;height:32px;line-height:32px;text-align:center;font:600 20px/32px Caveat,cursive;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cps{display:grid;gap:8px}
 .w .cp{display:flex;align-items:center;gap:10px;text-align:left;border-radius:8px;border:2px dashed var(--red);background:#fff;color:var(--ink);padding:9px 12px;width:100%;font-weight:500}
 .cp span{flex:1}.cp i{font-style:normal;font-size:13px;color:var(--red);font-weight:600}
@@ -172,7 +173,12 @@ video{display:block;width:100%;border-radius:12px;background:#000}
 .pc .tm{display:flex;justify-content:space-between;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
 .pc .ctl{justify-content:center;gap:16px;margin-top:4px}
 .w.pc .ctl .go1{background:var(--k);color:var(--c);width:52px;height:52px}.w.pc .ctl .side{color:var(--k)}
+.pc .line{height:5px;border-radius:9px;background:color-mix(in srgb,var(--k) 30%,transparent);margin:20px 0 9px}
+.pc .line i{display:block;height:100%;border-radius:9px;background:var(--k);position:relative}
+.pc .line i::after{content:"";position:absolute;right:-6px;top:-4px;width:13px;height:13px;border-radius:50%;background:var(--k)}
+.pc .ctl span{display:grid;place-items:center;width:42px;height:42px;color:var(--k)}.pc .ctl span.go1{border-radius:50%;color:var(--c)}
 .pc .spe{margin-top:14px;min-height:80px}
+.pc .cap{margin:0 0 12px;text-align:center;font:600 23px/1.15 Caveat,cursive;overflow-wrap:anywhere}
 /* tall: the photo fills the card */
 .pc.tall{position:relative;overflow:hidden;min-height:500px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:24px}
 .pc.tall>*{position:relative}
@@ -281,7 +287,7 @@ const ICON={
  musicbox:'M4 11h16v9H4zM4 11l3-6h13M12 11V8M20 15h2',countdown:'M12 7v6l4 2M12 3a9 9 0 100 18 9 9 0 000-18z',
  together:'M12 20C4 14 3 10 4 7c2-4 7-3 8 1 1-4 6-5 8-1 1 3 0 7-8 13z',note:'M3 6h18v13H3zM3 6l9 7 9-7',
  jar:'M7 3h10v3H7zM7 6c-2 1-3 3-3 5v8a2 2 0 002 2h12a2 2 0 002-2v-8c0-2-1-4-3-5M12 17c-3-2-3-5 0-4 3-1 3 2 0 4z',scratch:'M4 6h16v12H4zM7 14l3-4 2 4 3-4 2 3',
- pcard:'M5 3h14v18H5zM8 6h8v7H8zM8 17h8',photos:'M7 7h13v13H7zM4 16V4h12',coupons:'M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 7v10',quiz:'M4 6l2 2 3-4M4 14l2 2 3-4M13 7h7M13 15h7',lovemap:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',timeline:'M12 3v18M12 7h7M12 12H5M12 17h7',question:'M9 9a3 3 0 116 0c0 2-3 2-3 5M12 18h.01',
+ pcard:'M5 3h14v18H5zM8 6h8v7H8zM8 17h8',still:'M5 3h14v18H5zM8 6h8v6H8zM8 15h8M10 18h4',photos:'M7 7h13v13H7zM4 16V4h12',coupons:'M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 7v10',quiz:'M4 6l2 2 3-4M4 14l2 2 3-4M13 7h7M13 15h7',lovemap:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',timeline:'M12 3v18M12 7h7M12 12H5M12 17h7',question:'M9 9a3 3 0 116 0c0 2-3 2-3 5M12 18h.01',
  calendar:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',clocks:'M8 4a5 5 0 100 10A5 5 0 008 4zM8 7v2l1 1M17 11a5 5 0 11-4 8',
  undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3',redo:'M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
@@ -377,7 +383,11 @@ const player=(el,d,live)=>{
   load(0);el._play=play;
 };
 const ctl=many=>`<div class="ctl">${many?'<button class="side" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM20 5v14L10 12z"/></svg></button>':''}<button class="go1" aria-label="Play or pause">${PLAY}</button>${many?'<button class="side" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM4 5l10 7-10 7z"/></svg></button>':''}</div>`;
+const drawn=d=>{const m=String(d.len||'').match(/^(\d+):(\d\d)$/),t=m?+m[1]*60+ +m[2]:0,p=Math.max(0,Math.min(100,+d.at||0));
+  return `<div class="line"><i style="width:${p}%"></i></div><div class="tm"><span>${clock(t*p/100)}</span><span>${esc(d.len)}</span></div><div class="ctl on" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM20 5v14L10 12z"/></svg></span><span class="go1"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM4 5l10 7-10 7z"/></svg></span></div>`};
 const tint=['c','Card colour','color'];
+const capOn=d=>d.capon??!!(d.cap||d.ms); // letters saved before the switch keep what they showed
+const capSwitch=['capon','Show caption','check'];
 const tz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /* ===================== WIDGETS ===================== */
@@ -386,9 +396,9 @@ const WIDGETS={
 text:{group:0,name:'Text',icon:'text',w:340,make:()=>({text:'Write something…',font:'Gaegu',size:22,color:'#2d2029',align:'left'}),
   html:d=>`<div class="txt" style="font-family:${esc(FONTS[d.font]||FONTS.Gaegu)};font-size:${+d.size||22}px;color:${col(d.color,'#2d2029')};text-align:${['left','center','right'].includes(d.align)?d.align:'left'}">${esc(d.text)}</div>`,
   fields:[['text','Words','area'],['font','Handwriting','select',Object.keys(FONTS)],['size','Size','range',[12,90]],['color','Ink','color'],['align','Align','select',['left','center','right']]]},
-image:{group:0,name:'Photo',icon:'image',w:190,make:()=>({img:'',frame:'polaroid',cap:''}),
-  html:d=>`<div class="pic ${esc(d.frame)}">${media[d.img]?`<img src="${murl(d.img)}" alt="${esc(d.cap)}">`:'<div class="ph">Choose a photo in the panel</div>'}${d.frame==='polaroid'?`<p>${esc(d.cap)}</p>`:''}</div>`,
-  fields:[['img','Photo','image'],['frame','Frame','select',[['polaroid','Polaroid'],['tape','Taped'],['card','Photocard'],['circle','Circle'],['none','None']]],['cap','Caption','text']]},
+image:{group:0,name:'Photo',icon:'image',w:190,make:()=>({img:'',frame:'polaroid',capon:false,cap:''}),
+  html:d=>`<div class="pic ${esc(d.frame)}">${media[d.img]?`<img src="${murl(d.img)}" alt="${esc(d.cap)}">`:'<div class="ph">Choose a photo in the panel</div>'}${capOn(d)?`<p>${esc(d.cap)}</p>`:''}</div>`,
+  fields:[['img','Photo','image'],['frame','Frame','select',[['polaroid','Polaroid'],['tape','Taped'],['card','Photocard'],['circle','Circle'],['none','None']]],capSwitch,['cap','Caption','text']]},
 link:{group:0,name:'Link',icon:'link',w:210,scale:1,make:()=>({text:'Open this',url:'https://',c:'#b81f3f'}),
   html:d=>`<a class="lnk" style="background:${col(d.c)}" target="_blank" rel="noopener" ${parse(d.url)?`href="${esc(parse(d.url).href)}"`:''}>${esc(d.text)}</a>`,
   fields:[['text','Label','text'],['url','Web address','text'],['c','Colour','color']]},
@@ -402,12 +412,12 @@ video:{group:0,name:'Video',icon:'video',w:280,make:()=>({vid:''}),
 song:{group:1,name:'My songs',icon:'song',w:330,scale:1,make:()=>({title:'Our song',by:'',cover:'',tracks:[],auto:false,loop:false,c:'#ffffff'}),
   html:d=>{const t=d.tracks||[];return `<div class="w rec" style="--c:${col(d.c)}"><div class="disc"><span ${media[d.cover]?`style="background-image:url('${murl(d.cover)}')"`:''}></span></div><div><strong>${esc(t[0]?.title||d.title)}</strong><small>${esc(d.by)}</small>${t.length?`<input type="range" value="0" step=".1" aria-label="Position in song">${ctl(t.length>1)}`:'<div>Add MP3 files in the panel</div>'}</div></div>`},
   run:player,fields:[['tracks','Songs (MP3, M4A, WAV)','tracks'],['title','Title','text'],['by','Artist or small note','text'],['cover','Cover picture','image'],['auto','Play when the letter opens','check'],['loop','Repeat','check'],tint]},
-pcard:{group:1,name:'Photo player',icon:'pcard',w:280,scale:1,make:()=>({look:'card',img:'',title:'Our song',by:'You and me',url:'',tracks:[],auto:false,loop:false,c:'#4a1526'}),
+pcard:{group:1,name:'Photo player',icon:'pcard',w:280,scale:1,make:()=>({look:'card',img:'',title:'Our song',by:'You and me',capon:false,cap:'',url:'',tracks:[],auto:false,loop:false,c:'#4a1526'}),
   html:d=>{const t=d.tracks||[],id=!t.length&&spotifyId(d.url),many=t.length>1;return `<div class="w pc${d.look==='tall'?' tall':''}" style="--c:${col(d.c)};--k:${inkOn(d.c)}"><div class="art">${media[d.img]?`<img src="${murl(d.img)}" alt="${esc(d.title)}">`:'<div class="ph">Choose your photo in the panel</div>'}</div>
-    <div class="nm"><div>${many?`<strong>${esc(t[0].title||d.title)}</strong>`:`<b>${esc(d.title)}</b>`}<small>${esc(d.by)}</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C4 15 2 11 3 7c2-5 7-4 9-1 2-3 7-4 9 1 1 4-1 8-9 14z"/></svg></div>
-    ${t.length||id?`<input type="range" value="0" step=".1" aria-label="Position in song"><div class="tm"><span>0:00</span><span>0:00</span></div>${ctl(many)}`:'<div style="margin-top:12px">Add a song in the panel</div>'}${id?`<div class="spe"><iframe src="https://open.spotify.com/embed/${id[0]}/${id[1]}" height="80" title="Spotify player" allow="autoplay; encrypted-media"></iframe></div>`:''}</div>`},
-  run:(el,d,live)=>{if((d.tracks||[]).length)return player(el,d,live);const id=spotifyId(d.url);if(live&&id)spotifyRun(el,id)},
-  fields:[['look','Shape','select',[['card','Square photo'],['tall','Vertical, full photo']]],['img','Your photo (instead of the album cover)','image'],['title','Song name','text'],['by','Artist, or your own line','text'],['url','Spotify link','text','The song plays through the small Spotify player under your photo. Readers who are not signed in to Spotify may only hear a preview.'],['tracks','Or use your own MP3 (replaces the Spotify link)','tracks'],['auto','Play when the letter opens (MP3 only)','check'],['loop','Repeat (MP3 only)','check'],tint]},
+    ${capOn(d)?`<p class="cap">${esc(d.cap)}</p>`:''}<div class="nm"><div>${many?`<strong>${esc(t[0].title||d.title)}</strong>`:`<b>${esc(d.title)}</b>`}<small>${esc(d.by)}</small></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C4 15 2 11 3 7c2-5 7-4 9-1 2-3 7-4 9 1 1 4-1 8-9 14z"/></svg></div>
+    ${d.still?drawn(d):t.length||id?`<input type="range" value="0" step=".1" aria-label="Position in song"><div class="tm"><span>0:00</span><span>0:00</span></div>${ctl(many)}`:'<div style="margin-top:12px">Add a song in the panel</div>'}${id?`<div class="spe"><iframe src="https://open.spotify.com/embed/${id[0]}/${id[1]}" height="80" title="Spotify player" allow="autoplay; encrypted-media"></iframe></div>`:''}</div>`},
+  run:(el,d,live)=>{if(d.still)return;if((d.tracks||[]).length)return player(el,d,live);const id=spotifyId(d.url);if(live&&id)spotifyRun(el,id)},
+  fields:[['look','Shape','select',[['card','Square photo'],['tall','Vertical, full photo']]],['img','Your photo (instead of the album cover)','image'],['title','Song name','text'],['by','Artist, or your own line','text'],['capon','Show a photo caption','check'],['cap','Photo caption','text'],['url','Spotify link','text','The song plays through the small Spotify player under your photo. Readers who are not signed in to Spotify may only hear a preview.'],['tracks','Or use your own MP3 (replaces the Spotify link)','tracks'],['auto','Play when the letter opens (MP3 only)','check'],['loop','Repeat (MP3 only)','check'],tint]},
 spotify:{group:1,name:'Spotify',icon:'spotify',w:330,make:()=>({url:''}),
   html:d=>{const s=spot(d.url);return s?`<iframe src="${esc(s.src)}" height="${s.h}" title="Music player" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" loading="lazy"></iframe>`:'<div class="ph">Paste a Spotify or Apple Music link in the panel</div>'},
   fields:[['url','Spotify or Apple Music link','text','Use the full link from Share, Copy link. Songs, albums and playlists all work. On Spotify, readers who are not signed in may only hear a preview.']]},
@@ -450,10 +460,10 @@ scratch:{group:2,name:'Scratch card',icon:'scratch',w:230,scale:1,make:()=>({cov
     c.onpointermove=e=>{if(!p)return;const q=at(e);x.beginPath();x.moveTo(...p);x.lineTo(...q);x.stroke();p=q};
     c.onpointerup=c.onpointercancel=()=>{p=null;const a=x.getImageData(0,0,460,260).data;let k=0,t=0;for(let i=3;i<a.length;i+=160){t++;if(!a[i])k++}if(k/t>.5)c.remove()}},
   fields:[['cover','On top','text'],['text','Hidden underneath','area'],['c','Foil colour','color']]},
-photos:{group:2,name:'Photo stack',icon:'photos',w:200,scale:1,make:()=>({imgs:[]}),
-  html:d=>{const i=(d.imgs||[]).filter(m=>media[m]);return i.length?`<button class="stack" aria-label="Next photo"><img src="${murl(i[0])}" alt="Photo 1 of ${i.length}"></button>`:'<div class="ph">Add photos in the panel. Readers tap to flip through them.</div>'},
-  run:(el,d,live)=>{const b=$('.stack',el);if(!b||!live)return;const i=d.imgs.filter(m=>media[m]);let n=0;b.onclick=()=>{n=(n+1)%i.length;$('img',b).src=murl(i[n]);$('img',b).alt=`Photo ${n+1} of ${i.length}`}},
-  fields:[['imgs','Photos','images']]},
+photos:{group:2,name:'Photo stack',icon:'photos',w:200,scale:1,make:()=>({imgs:[],capon:false,caps:[]}),
+  html:d=>{const i=(d.imgs||[]).filter(m=>media[m]);return i.length?`<button class="stack" aria-label="Next photo"><img src="${murl(i[0])}" alt="Photo 1 of ${i.length}">${capOn(d)?`<span>${esc(d.caps?.[d.imgs.indexOf(i[0])])}</span>`:''}</button>`:'<div class="ph">Add photos in the panel. Readers tap to flip through them.</div>'},
+  run:(el,d,live)=>{const b=$('.stack',el);if(!b||!live)return;const i=d.imgs.filter(m=>media[m]);let n=0;b.onclick=()=>{n=(n+1)%i.length;$('img',b).src=murl(i[n]);$('img',b).alt=`Photo ${n+1} of ${i.length}`;const s=$('span',b);if(s)s.textContent=d.caps?.[d.imgs.indexOf(i[n])]||''}},
+  fields:[['capon','Show captions','check'],['imgs','Photos and captions','images']]},
 coupons:{group:2,name:'Coupons',icon:'coupons',w:250,scale:1,make:()=>({title:'Good for one…',list:'Long hug\nMovie night, your pick\nBreakfast in bed',c:'#fdeef1'}),
   html:d=>`<div class="w" style="--c:${col(d.c)}"><h4>${esc(d.title)}</h4><div class="cps">${lines(d.list).map(x=>`<button class="cp"><span>${esc(x)}</span><i>Redeem</i></button>`).join('')}</div></div>`,
   run:(el,d,live)=>{if(!live)return;const k='coupon-'+d.id;let u=[];try{u=JSON.parse(localStorage[k]||'[]')}catch{}
@@ -487,11 +497,15 @@ lovemap:{group:2,name:'Love map',icon:'lovemap',w:300,scale:1,make:()=>({title:'
     return `<div class="w" style="--c:${col(d.c)};padding:12px"><h4>${esc(d.title)}</h4><div class="map">${media[d.img]?`<img src="${murl(d.img)}" alt="">`:'<svg viewBox="0 0 300 200" preserveAspectRatio="none"><path fill="#9fcbe0" d="M0 0h300v200H0z"/><path fill="#c4e0ea" d="M0 58Q40 8 120 18T300 22v150q-70 34-150 20T0 178z"/><path fill="#f3e3b8" d="M8 66Q46 20 118 30t174 6v126q-70 28-142 14T8 168z"/><path fill="#b9d293" d="M18 74Q54 32 120 40t164 6v104q-66 26-134 12T18 158z"/><path fill="#93b872" d="M18 130q50-34 96-8t60 40q-70-6-156-4zM210 45q30 26 74 18V46z"/><path fill="none" stroke="#9fcbe0" stroke-width="9" d="M196 40q-34 40-4 70t-22 54"/><path fill="#8c8a9c" d="M88 82l20-34 14 20 10-14 20 28z"/><path fill="#fff" d="M100 62l8-14 8 12-6-2-4 5zM127 62l5-8 6 9-5-2z"/><path fill="#4f8050" d="M232 108l9-24 9 24zM248 114l8-22 8 22zM52 102l8-22 8 22z"/></svg>'}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${P.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="#b81f3f" stroke-width="2" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/></svg>${P.map(p=>`<button class="pin" style="left:${p.x}%;top:${p.y}%" aria-label="${esc(p.n)}" aria-pressed="false"><svg viewBox="0 0 28 36"><path fill="#b81f3f" stroke="#fff" stroke-width="1.5" d="M14 35C5 23 2 18 2 13a12 12 0 0124 0c0 5-3 10-12 22z"/><path fill="#fff" d="M14 20C8 16 7 13 8 10c2-3 5-2 6 0 1-2 4-3 6 0 1 3 0 6-6 10z"/></svg></button>`).join('')}</div><div class="said" aria-live="polite">Tap a heart</div></div>`},
   run:(el,d,live)=>{if(!live)return;const bs=$$('.pin',el);bs.forEach((b,i)=>b.onclick=()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));$('.said',el).innerHTML=`<b>${esc(d.pins[i].n)}</b>${esc(d.pins[i].t)}`})},
   fields:[['title','Title','text'],['pins','Places','rows',{one:'Place',blank:{n:'New place',t:'',x:50,y:50},subs:[['n','Name','text'],['t','Memory','text'],['x','Left to right','range',[4,96]],['y','Top to bottom','range',[14,98]]]}],['img','Use your own map picture','image'],tint]},
-timeline:{group:2,name:'Photo timeline',icon:'timeline',w:320,scale:1,make:()=>({title:'Our story so far',ms:[{m:'',d:'January',t:'The first hello'},{m:'',d:'June',t:'That long drive'},{m:'',d:'December',t:'Here, with you'}],c:'#ffffff'}),
-  html:d=>`<div class="w" style="--c:${col(d.c)}"><h4>${esc(d.title)}</h4><div class="tl">${d.ms.map(r=>`<div><div class="shot">${media[r.m]?`<img src="${murl(r.m)}" alt="${esc(r.t)}">`:'<i>Add a photo</i>'}</div><p><small>${esc(r.d)}</small><b>${esc(r.t)}</b></p></div>`).join('')}</div></div>`,
-  fields:[['title','Title','text'],['ms','Moments','rows',{one:'Moment',blank:{m:'',d:'',t:''},subs:[['m','Photo','image'],['d','When','text'],['t','What happened','text']]}],tint]},
+timeline:{group:2,name:'Photo timeline',icon:'timeline',w:320,scale:1,make:()=>({title:'Our story so far',capon:true,ms:[{m:'',d:'January',t:'The first hello'},{m:'',d:'June',t:'That long drive'},{m:'',d:'December',t:'Here, with you'}],c:'#ffffff'}),
+  html:d=>`<div class="w" style="--c:${col(d.c)}"><h4>${esc(d.title)}</h4><div class="tl">${d.ms.map(r=>`<div><div class="shot">${media[r.m]?`<img src="${murl(r.m)}" alt="${esc(r.t)}">`:'<i>Add a photo</i>'}</div>${capOn(d)?`<p><small>${esc(r.d)}</small><b>${esc(r.t)}</b></p>`:'<p></p>'}</div>`).join('')}</div></div>`,
+  fields:[['title','Title','text'],['capon','Show captions','check'],['ms','Moments','rows',{one:'Moment',blank:{m:'',d:'',t:''},subs:[['m','Photo','image'],['d','When','text'],['t','What happened','text']]}],tint]},
 sticker:{w:90,name:'Sticker',make:()=>({s:'heart'}),html:d=>STICKERS[d.s]||'',fields:[]}
 };
+
+/* the photo player as a picture only: nothing to press, no sound */
+WIDGETS.still={...WIDGETS.pcard,name:'Player, no music',icon:'still',make:()=>({still:true,look:'card',img:'',title:'Your song name',by:'Your artist name',len:'3:24',at:40,capon:false,cap:'',c:'#4a1526'}),
+  fields:[...WIDGETS.pcard.fields.filter(f=>['look','img'].includes(f[0])),['title','Song name','text'],['by','Artist name','text'],['len','Song length, like 3:24','text'],['at','Progress','range',[0,100]],['capon','Show a photo caption','check'],['cap','Photo caption','text'],tint]};
 
 /* ---------- drawing a letter ---------- */
 const place=(el,d)=>{const W=WIDGETS[d.type];el.style.cssText=`left:${+d.x}px;top:${+d.y}px;width:${+d.w}px;transform:rotate(${+d.r||0}deg)`;
@@ -547,7 +561,7 @@ const STARTERS={
  'Best friend':()=>base('To my best friend','meadow',760,'#5f8f55',[
    it('text',36,38,{text:'To my best friend',font:'Pen script',size:50,w:400}),it('sticker',386,16,{s:'daisy',w:76,r:8}),
    it('text',36,116,{text:'Write about the day you became friends, the joke nobody else gets, and why you are glad they are around.',w:408,size:23}),
-   it('image',34,240,{r:-4,w:180,cap:'us, as usual'}),
+   it('image',34,240,{r:-4,w:180,cap:'us, as usual',capon:false}),
    it('quiz',236,240,{w:212,title:'Best friend test',qs:[{q:'What do we always order?',a:'Fries to share',b:'Two salads',c:'Just water'},{q:'Who is always late?',a:'You',b:'Me',c:'Nobody'}],end:'Friendship confirmed.'}),
    it('jar',46,484,{w:142,label:'Tap for a reason you are the best',list:'You always pick up the phone.\nYou tell me the truth, nicely.\nYou laugh at my worst jokes.\nYou show up.'}),
    it('coupons',216,486,{w:234,title:'Best friend coupons',list:'One emergency coffee\nOne ride, no questions\nOne long rant'})]),
@@ -573,6 +587,11 @@ const STARTERS={
    it('pcard',75,38,{look:'tall',w:330}),it('sticker',352,-18,{s:'bowPink',w:112,r:10}),
    it('text',36,656,{text:'Write a few lines to read while the song plays. What does it take you back to?',w:408,size:23,align:'center'}),
    it('text',90,770,{text:'Play it loud',font:'Old ink',size:20,w:300,align:'center'})],{rule:'plain',c:'#fffaf0'}),
+ 'Player without music':()=>base('Our song, in a picture','dawn',800,'#8f83c9',[
+   it('text',36,38,{text:'If we were a song',font:'Pen script',size:48,w:400}),it('sticker',382,6,{s:'butterfly',w:78,r:10}),
+   it('still',90,118,{w:300,title:'The day we met',by:'You and me'}),
+   it('text',36,628,{text:'Write what this song would sound like, and which line would be about them.',w:408,size:23,align:'center'}),
+   it('text',90,728,{text:'On repeat, always',font:'Old ink',size:20,w:300,align:'center'})]),
  'Birthday':()=>base("Happy birthday","dots",690,'#d2506f',[
    it('text',36,40,{text:'Happy birthday!',font:'Calligraphy',size:54,w:400,align:'center',color:'#a11834'}),
    it('text',36,130,{text:'Write your birthday wishes here.',w:408,size:24}),it('sticker',-24,-16,{s:'bowPink',w:112,r:-10}),
@@ -580,7 +599,7 @@ const STARTERS={
    it("scratch",32,470,{r:-3,w:184}),it("coupons",228,454,{w:222,title:'Birthday coupons'})],{rule:'plain',c:'#fffaf0'}),
  'Blank':()=>base('New letter','lilac',680,'#a58bd0',[it('text',36,58,{w:408,size:23})])};
 
-const SHELF={'For a partner':['Open when you miss me','Anniversary','Asking you out'],'For a friend':['Best friend','Open when you have a bad day','Friends far apart'],'For anyone':['Music letter','Vertical song letter','New Year','Birthday','Blank']};
+const SHELF={'For a partner':['Open when you miss me','Anniversary','Asking you out'],'For a friend':['Best friend','Open when you have a bad day','Friends far apart'],'For anyone':['Music letter','Vertical song letter','Player without music','New Year','Birthday','Blank']};
 
 document.body.insertAdjacentHTML('afterbegin',`<div id="editor">
 <header id="top"><button class="btn" id="mine">My letters</button><input id="title" aria-label="Letter name"><span id="saved" role="status"></span>
@@ -665,11 +684,11 @@ const big=f=>{if(f.size>25e6)toast(`${f.name} is ${Math.round(f.size/1e6)} MB, s
 const zones=()=>{try{return Intl.supportedValuesOf('timeZone')}catch{return['Asia/Kolkata','Europe/London','America/New_York','America/Los_Angeles','Asia/Dubai','Asia/Singapore','Australia/Sydney']}};
 const field=(o,[k,l,t,x])=>{const id='f-'+k,v=o[k];
   if(t==='area')return`<label class="f"><span>${l}</span><textarea id="${id}" data-k="${k}">${esc(v)}</textarea></label>`;
-  if(t==='check')return`<label class="f ck"><span>${l}</span><input type="checkbox" id="${id}" data-k="${k}" ${v?'checked':''}></label>`;
+  if(t==='check')return`<label class="f ck"><span>${l}</span><input type="checkbox" id="${id}" data-k="${k}" ${(k==='capon'?capOn(o):v)?'checked':''}></label>`;
   if(t==='select'||t==='zone'){let a=(t==='zone'?zones():x).map(y=>Array.isArray(y)?y:[y,t==='zone'?y.replace(/_/g,' '):y[0].toUpperCase()+y.slice(1)]);if(!a.some(y=>y[0]===v))a=[[v,v],...a];return`<label class="f"><span>${l}</span><select id="${id}" data-k="${k}">${a.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`}
   if(t==='range')return`<label class="f"><span>${l}</span><input type="range" min="${x[0]}" max="${x[1]}" id="${id}" data-k="${k}" value="${+v}"></label>`;
   if(t==='image'||t==='video')return`<div class="f"><span>${l}</span><div class="row"><button class="btn" data-up="${k}" data-t="${t}">${v?'Replace':'Choose file'}</button>${v?`<button class="btn" data-clear="${k}">Remove</button>`:''}</div></div>`;
-  if(t==='images')return`<div class="f"><span>${l}</span>${v.map((m,i)=>`<div class="mrow"><img src="${murl(m)}" alt=""><span>Photo ${i+1}</span><button class="btn" data-rm="${i}" data-in="${k}">Remove</button></div>`).join('')}<button class="btn" data-up="${k}" data-t="images">Add photos</button></div>`;
+  if(t==='images')return`<div class="f"><span>${l}</span>${v.map((m,i)=>`<div class="mrow"><img src="${murl(m)}" alt=""><input data-cap="${i}" value="${esc(o.caps?.[i])}" placeholder="Caption" aria-label="Caption for photo ${i+1}"><button class="btn" data-rm="${i}" data-in="${k}">Remove</button></div>`).join('')}<button class="btn" data-up="${k}" data-t="images">Add photos</button></div>`;
   if(t==='rows')return`<div class="f"><span>${l}</span>${v.map((r,i)=>`<div class="rowbox"><div class="head"><b>${x.one} ${i+1}</b><span class="row" style="margin:0"><button class="btn" data-rise="${i}" data-in="${k}" ${i?'':'disabled'} aria-label="Move ${x.one.toLowerCase()} ${i+1} up">Up</button><button class="btn" data-rm="${i}" data-in="${k}">Remove</button></span></div>${x.subs.map(([s,sl,st,sx])=>{const at=`data-ri="${i}" data-in="${k}" data-sub="${s}"`;
     return st==='image'?`<div class="row" style="margin-bottom:10px">${media[r[s]]?`<img src="${murl(r[s])}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:''}<button class="btn" data-rowup ${at}>${r[s]?'Replace photo':'Choose photo'}</button></div>`
     :`<label class="f"><span>${sl}</span><input type="${st}" ${st==='range'?`min="${sx[0]}" max="${sx[1]}"`:''} ${at} value="${esc(r[s])}"></label>`}).join('')}</div>`).join('')}<button class="btn" data-addrow="${k}">Add ${x.one.toLowerCase()}</button></div>`;
@@ -690,10 +709,11 @@ const side=()=>{
   $$('[data-bg]',panel).forEach(b=>b.style.background=bgCss({id:b.dataset.bg}));
 };
 panel.addEventListener('input',e=>{const k=e.target.dataset.k,d=cur(),v=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;
+  if(e.target.dataset.cap){(d.caps??=[])[e.target.dataset.cap]=v;fill(node(sel),d,false);return soon()}
   if(e.target.dataset.tr){d.tracks[e.target.dataset.tr].title=v;fill(node(sel),d,false);return soon()}
   if(d&&e.target.dataset.sub){const s=e.target.dataset;d[s.in][s.ri][s.sub]=v;fill(node(sel),d,false);return soon()}
   if(!k)return;
-  if(d){d[k]=v;if(k==='auto'&&v)doc.items.forEach(x=>{if(x!==d&&x.auto)x.auto=false});k==='r'?place(node(sel),d):fill(node(sel),d,false)}
+  if(d){d[k]=v;if(k==='capon'&&v)($('#f-cap')||$('[data-cap]',panel))?.focus();if(k==='auto'&&v)doc.items.forEach(x=>{if(x!==d&&x.auto)x.auto=false});k==='r'?place(node(sel),d):fill(node(sel),d,false)}
   else if(k==='ec')doc.env.c=v;else if(k==='on'||k==='label')doc.env[k]=v;else{doc.paper[k]=v;look()}
   soon()});
 let rec=null;
@@ -716,7 +736,7 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('button');if(!
   if(s.rise){const a=d[s.in],i=+s.rise;a.splice(i-1,0,a.splice(i,1)[0]);return again()}
   if('rowup' in s){const r=d[s.in][s.ri],[m]=await pics();if(m){r[s.sub]=m;again()}return}
   if(s.clear){d[s.clear]='';return again()}
-  if(s.rm){d[s.in].splice(+s.rm,1);return again()}
+  if(s.rm){d[s.in].splice(+s.rm,1);if(s.in==='imgs')d.caps?.splice(+s.rm,1);return again()}
   if(s.up){const k=s.up;
     if(s.t==='image'){const[m]=await pics();if(m)d[k]=m}
     else if(s.t==='images')d[k].push(...await pics(1));
